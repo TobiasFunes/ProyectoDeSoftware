@@ -1,0 +1,62 @@
+{% macro pagination_controls(pagination, url_endpoint, args_sin_page=None, show_export=False, export_endpoint=None) %}
+{#
+  Macro para mostrar controles de paginación reutilizables.
+  
+  Parámetros:
+  - pagination: objeto con page, pages, has_prev, has_next, prev_num, next_num
+  - url_endpoint: endpoint para generar URLs (ej: 'sitios.listar', 'reseñas.index')
+  - args_sin_page: dict con argumentos de URL sin 'page' para preservar filtros
+  - show_export: si True, muestra botón de exportar CSV
+  - export_endpoint: endpoint para exportación (ej: 'exporter.exportar_csv')
+#}
+<div class="paginacion">
+    {% if show_export and export_endpoint %}
+    <form method="GET" action="{{ url_for(export_endpoint) }}" class="formulario-exportacion-inline">
+        {% if args_sin_page %}
+            {% for key, value in args_sin_page.items() %}
+                <input type="hidden" name="{{ key }}" value="{{ value }}">
+            {% endfor %}
+        {% endif %}
+        <button class="btn-extra" type="submit">Exportar CSV</button>
+    </form>
+    {% endif %}
+    
+    {% if pagination and pagination.pages and pagination.page %}
+    <div class="paginacion-espaciador"></div>
+        {% if pagination.has_prev %}
+            <a href="{{ url_for(url_endpoint, page=pagination.prev_num, **(args_sin_page or {})) }}">Anterior</a>
+        {% else %}
+            <span class="disabled">Anterior</span>
+        {% endif %}
+
+        Página {{ pagination.page }} de {{ pagination.pages }}
+
+        {% if pagination.has_next %}
+            <a href="{{ url_for(url_endpoint, page=pagination.next_num, **(args_sin_page or {})) }}">Siguiente</a>
+        {% else %}
+            <span class="disabled">Siguiente</span>
+        {% endif %}
+    {% endif %}
+</div>
+{% endmacro %}
+
+{% macro pagination_info(total_resultados, start_idx=None, end_idx=None, filtros_activos=0) %}
+{#
+  Macro para mostrar información de resultados y filtros activos.
+  
+  Parámetros:
+  - total_resultados: número total de resultados
+  - start_idx: índice del primer elemento mostrado
+  - end_idx: índice del último elemento mostrado
+  - filtros_activos: número de filtros aplicados
+#}
+<p>
+    Resultados encontrados: {{ total_resultados }}
+    {% if total_resultados and start_idx is defined and end_idx is defined %}
+        <br>Mostrando {{ start_idx }}–{{ end_idx }} de {{ total_resultados }}
+    {% endif %}
+    {% if filtros_activos %}
+        <span class="badge-filtros">Filtros activos: {{ filtros_activos }}</span>
+    {% endif %}
+</p>
+{% endmacro %}

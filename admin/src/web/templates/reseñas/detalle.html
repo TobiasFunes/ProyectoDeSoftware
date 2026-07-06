@@ -1,0 +1,296 @@
+{% extends "layout.html" %}
+
+{% block title %}Detalle de Reseña{% endblock %}
+
+{% block head %}
+    {{ super() }}
+    <link rel="stylesheet" href="{{ url_for('static', filename='sitios.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<h1>Gestión de Reseña #{{ reseña.id }}</h1>
+
+<!-- Mostrar mensajes flash -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        <div class="messages messages-margin">
+            {% for category, message in messages %}
+                <div class="alert alert-{{ 'danger' if category == 'error' else category }}" role="alert">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endwith %}
+
+<!-- Botón volver -->
+<div style="margin-bottom: 20px;">
+    <a href="{{ url_for('reseñas.index') }}" class="btn" style="background: #6c757d; color: white;">
+        ← Volver al listado
+    </a>
+</div>
+
+<!-- Información General -->
+<div class="card" style="max-width: 900px; margin: 20px 0;">
+    <h2>Información General</h2>
+    
+    <div class="detalle-grid">
+        <div class="detalle-item">
+            <strong>ID:</strong>
+            <span>{{ reseña.id }}</span>
+        </div>
+        
+        <div class="detalle-item">
+            <strong>Usuario:</strong>
+            <span>
+                {% if reseña.usuario %}
+                    {{ reseña.usuario.nombre }} {{ reseña.usuario.apellido }} ({{ reseña.usuario.email }})
+                {% else %}
+                    -
+                {% endif %}
+            </span>
+        </div>
+        
+        <div class="detalle-item">
+            <strong>Sitio Histórico:</strong>
+            <span>
+                {% if reseña.sitio %}
+                    {{ reseña.sitio.nombre_sitio }}
+                {% else %}
+                    -
+                {% endif %}
+            </span>
+        </div>
+        
+        <div class="detalle-item">
+            <strong>Clasificación:</strong>
+            <span class="clasificacion">
+                {% for i in range(reseña.clasificacion) %}⭐{% endfor %}
+                ({{ reseña.clasificacion }}/5)
+            </span>
+        </div>
+        
+        <div class="detalle-item">
+            <strong>Estado:</strong>
+            <span class="estado-{{ reseña.estado.name.lower() }}">{{ reseña.estado.value }}</span>
+        </div>
+        
+        <div class="detalle-item">
+            <strong>Fecha de creación:</strong>
+            <span>
+                {% if reseña.fecha_creacion %}
+                    {{ reseña.fecha_creacion.strftime('%Y-%m-%d %H:%M') }}
+                {% else %}
+                    -
+                {% endif %}
+            </span>
+        </div>
+    </div>
+</div>
+
+<!-- Contenido de la Reseña -->
+<div class="card" style="max-width: 900px; margin: 20px 0;">
+    <h2>Contenido de la Reseña</h2>
+    <div class="contenido-resena">
+        {{ reseña.contenido }}
+    </div>
+</div>
+
+<!-- Motivo de Rechazo (si existe) -->
+{% if reseña.motivo_rechazo %}
+<div class="card" style="max-width: 900px; margin: 20px 0; background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%); border-left: 4px solid #f57c00;">
+    <h2 style="color: #e65100; margin-top: 0;">
+        <span style="font-size: 1.5em;">⚠️</span> Motivo del Rechazo
+    </h2>
+    <div class="motivo-rechazo-box">
+        {{ reseña.motivo_rechazo }}
+    </div>
+</div>
+{% endif %}
+
+<!-- Acciones -->
+<div class="card" style="max-width: 900px; margin: 20px 0;">
+    <h2>Acciones</h2>
+    
+    <div class="acciones-detalle">
+        {% if reseña.estado.name == 'Pendiente' %}
+            <!-- Aprobar -->
+            {% if check('reseñas_update') %}
+            <button type="button" class="btn btn-success" onclick="mostrarModalAprobar()">
+                ✓ Aprobar Reseña
+            </button>
+            
+            <!-- Rechazar -->
+            <button type="button" class="btn btn-warning" onclick="mostrarFormularioRechazo()">
+                ✗ Rechazar Reseña
+            </button>
+            {% endif %}
+        {% else %}
+            <p style="color: #666; font-style: italic;">
+                Esta reseña ya ha sido {{ reseña.estado.value.lower() }}. 
+                {% if reseña.estado.name == 'Aprobada' %}
+                    No se pueden realizar más acciones de aprobación/rechazo.
+                {% endif %}
+            </p>
+        {% endif %}
+        
+        <!-- Eliminar (siempre disponible) -->
+        {% if check('reseñas_delete') %}
+        <button type="button" class="btn btn-danger" onclick="mostrarModalEliminar()">
+            🗑 Eliminar Reseña
+        </button>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Formulario de Rechazo (oculto por defecto) -->
+{% if reseña.estado.name == 'Pendiente' and check('reseñas_update') %}
+<div id="formulario-rechazo" class="card" style="max-width: 900px; margin: 20px 0; display: none; background: #fff9e6; border-left: 4px solid #ffc107;">
+    <h2 style="color: #f57c00;">Rechazar Reseña</h2>
+    
+    <form method="POST" action="{{ url_for('reseñas.rechazar', resena_id=reseña.id) }}">
+        <div class="form-group">
+            <label for="motivo" class="form-label">
+                Motivo del rechazo: <span style="color: red;">*</span>
+            </label>
+            <textarea 
+                name="motivo" 
+                id="motivo" 
+                class="form-control textarea" 
+                required 
+                placeholder="Ingrese el motivo por el cual se rechaza esta reseña..."
+                style="min-height: 100px;"
+            ></textarea>
+            <small class="form-text">Explique claramente por qué se rechaza esta reseña (máximo 200 caracteres).</small>
+        </div>
+        
+        <div style="display: flex; gap: 10px; margin-top: 20px;">
+            <button type="submit" class="btn btn-warning">
+                ✗ Confirmar Rechazo
+            </button>
+            <button type="button" class="btn" style="background: #6c757d; color: white;" onclick="ocultarFormularioRechazo()">
+                Cancelar
+            </button>
+        </div>
+    </form>
+</div>
+{% endif %}
+
+<!-- Modal de Aprobación -->
+{% if reseña.estado.name == 'Pendiente' and check('reseñas_update') %}
+<div id="modal-aprobar" class="modal-resenas">
+    <div class="modal-resenas-dialog">
+        <h3>Confirmar Aprobación</h3>
+        <p>¿Está seguro que desea aprobar esta reseña?</p>
+        <p style="margin-top: 10px; color: #666; font-size: 0.9em;">
+            Usuario: <strong>
+                {% if reseña.usuario %}
+                    {{ reseña.usuario.nombre }} {{ reseña.usuario.apellido }}
+                {% else %}
+                    Desconocido
+                {% endif %}
+            </strong><br>
+            Clasificación: <strong>{{ reseña.clasificacion }}/5</strong>
+        </p>
+        <div class="modal-resenas-actions">
+            <button type="button" class="btn-resenas-secondary" onclick="cerrarModalAprobar()">Cancelar</button>
+            <button type="button" class="btn-resenas-primary" style="background-color: #28a745;" onclick="confirmarAprobar()">
+                ✓ Aprobar
+            </button>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Modal de Eliminación -->
+{% if check('reseñas_delete') %}
+<div id="modal-eliminar" class="modal-resenas">
+    <div class="modal-resenas-dialog">
+        <h3>Confirmar Eliminación</h3>
+        <p>¿Está seguro que desea eliminar la reseña de <strong>
+            {% if reseña.usuario %}
+                {{ reseña.usuario.nombre }} {{ reseña.usuario.apellido }}
+            {% else %}
+                este usuario
+            {% endif %}
+        </strong>?</p>
+        <p style="margin-top: 10px; color: #c62828; font-size: 0.9em;">
+            ⚠️ Esta acción no se puede deshacer.
+        </p>
+        <div class="modal-resenas-actions">
+            <button type="button" class="btn-resenas-secondary" onclick="cerrarModalEliminar()">Cancelar</button>
+            <button type="button" class="btn-resenas-primary" style="background-color: #dc3545;" onclick="confirmarEliminar()">
+                🗑 Eliminar
+            </button>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<script>
+// Modal de Rechazo
+function mostrarFormularioRechazo() {
+    document.getElementById('formulario-rechazo').style.display = 'block';
+    document.getElementById('formulario-rechazo').scrollIntoView({ behavior: 'smooth' });
+}
+
+function ocultarFormularioRechazo() {
+    document.getElementById('formulario-rechazo').style.display = 'none';
+    document.getElementById('motivo').value = '';
+}
+
+// Modal de Aprobación
+function mostrarModalAprobar() {
+    document.getElementById('modal-aprobar').classList.add('is-active');
+}
+
+function cerrarModalAprobar() {
+    document.getElementById('modal-aprobar').classList.remove('is-active');
+}
+
+function confirmarAprobar() {
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = '{{ url_for("reseñas.aprobar", resena_id=reseña.id) }}';
+    document.body.appendChild(form);
+    form.submit();
+}
+
+// Modal de Eliminación
+function mostrarModalEliminar() {
+    document.getElementById('modal-eliminar').classList.add('is-active');
+}
+
+function cerrarModalEliminar() {
+    document.getElementById('modal-eliminar').classList.remove('is-active');
+}
+
+function confirmarEliminar() {
+    const form = document.createElement('form');
+    form.method = 'POST';
+    form.action = '{{ url_for("reseñas.eliminar", resena_id=reseña.id) }}';
+    document.body.appendChild(form);
+    form.submit();
+}
+
+// Cerrar modales al hacer clic fuera
+document.querySelectorAll('.modal-resenas').forEach(modal => {
+    modal.addEventListener('click', function(e) {
+        if (e.target === this) {
+            this.classList.remove('is-active');
+        }
+    });
+});
+
+// Cerrar modales con ESC
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        cerrarModalAprobar();
+        cerrarModalEliminar();
+        ocultarFormularioRechazo();
+    }
+});
+</script>
+
+{% endblock %}

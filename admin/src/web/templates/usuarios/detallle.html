@@ -1,0 +1,21 @@
+{% extends "layout.html" %}
+
+{% block title %}Detalle de Usuario{% endblock %}
+
+{% block content %}
+<h2>Detalle de Usuario</h2>
+
+<article class="usuario-detalle card">
+    <p><strong>Email:</strong> {{ usuario.email }}</p>
+    <p><strong>Nombre:</strong> {{ usuario.nombre }}</p>
+    <p><strong>Apellido:</strong> {{ usuario.apellido }}</p>
+    <p><strong>Activo:</strong> {{ "SI" if usuario.activo else "NO" }}</p>
+    <p><strong>Rol:</strong> {{ usuario.rol.nombre }}</p>
+    <p><strong>Fecha de creación:</strong> {{ usuario.fecha_creacion.strftime('%d/%m/%Y %H:%M') }}</p>
+</article>
+
+<div class="acciones">
+    <a href="{{ url_for('usuarios.index') }}">Volver al listado</a>
+    <a href="{{ url_for('usuarios.editar', usuario_id=usuario.id) }}">Editar usuario</a>
+</div>
+{% endblock %}

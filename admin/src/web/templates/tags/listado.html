@@ -1,0 +1,130 @@
+{% extends "layout.html" %}
+{% from "macros/pagination.html" import pagination_controls, pagination_info %}
+
+{% block title %}Listado de Tags{% endblock %}
+
+{% block content %}
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+        <h2>Listado de Tags</h2>
+        <a href="{{ url_for('tags.formulario') }}" class="btn btn-primary">
+            ✅ Crear Nuevo Tag
+        </a>
+    </div>
+
+    <!-- Mostrar mensajes flash -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="messages">
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ 'danger' if category == 'error' else 'success' }}" role="alert">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <!-- Controles de ordenamiento -->
+    <section class="card" style="margin-bottom: 20px; padding: 15px;" aria-labelledby="orden-heading">
+        <div style="display: flex; align-items: center; gap: 15px; flex-wrap: wrap;">
+            <span style="font-weight: bold; color: #333;">Ordenar por:</span>
+            
+            <!-- Ordenar por Nombre -->
+            <div style="display: flex; gap: 5px;">
+                <a href="{{ url_for('tags.listar', orden_por='nombre', direccion='asc') }}" 
+                   class="btn {{ 'btn-primary' if orden_por == 'nombre' and direccion == 'asc' else 'btn-secondary' }}" 
+                   style="padding: 6px 10px; font-size: 12px;">
+                    Nombre ↑
+                </a>
+                <a href="{{ url_for('tags.listar', orden_por='nombre', direccion='desc') }}" 
+                   class="btn {{ 'btn-primary' if orden_por == 'nombre' and direccion == 'desc' else 'btn-secondary' }}" 
+                   style="padding: 6px 10px; font-size: 12px;">
+                    Nombre ↓
+                </a>
+            </div>
+            
+            <!-- Ordenar por Fecha -->
+            <div style="display: flex; gap: 5px;">
+                <a href="{{ url_for('tags.listar', orden_por='fecha_creacion', direccion='desc') }}" 
+                   class="btn {{ 'btn-primary' if orden_por == 'fecha_creacion' and direccion == 'desc' else 'btn-secondary' }}" 
+                   style="padding: 6px 10px; font-size: 12px;">
+                    Más Recientes
+                </a>
+                <a href="{{ url_for('tags.listar', orden_por='fecha_creacion', direccion='asc') }}" 
+                   class="btn {{ 'btn-primary' if orden_por == 'fecha_creacion' and direccion == 'asc' else 'btn-secondary' }}" 
+                   style="padding: 6px 10px; font-size: 12px;">
+                    Más Antiguos
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Tabla de tags -->
+    <div class="tabla-responsive">
+        <table class="tabla-sitios">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre</th>
+                    <th>Slug</th>
+                    <th>Fecha Creación</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if pagination.items %}
+                    {% for tag in pagination.items %}
+                    <tr>
+                        <td>{{ tag.id }}</td>
+                        <td>{{ tag.nombre }}</td>
+                        <td>{{ tag.slug }}</td>
+                        <td>
+                            {% if tag.fecha_creacion %}
+                                {{ tag.fecha_creacion.strftime('%d/%m/%Y %H:%M') }}
+                            {% else %}
+                                <span style="color: #999; font-style: italic;">No disponible</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <form style="display: inline-block; margin: 0 2px;">
+                                <a href="{{ url_for('tags.ver_sitios', id=tag.id) }}" class="btn btn-info" style="padding: 6px 12px; font-size: 12px;">
+                                    📍 Ver Sitios
+                                </a>
+                            </form>
+                            <form style="display: inline-block; margin: 0 2px;">
+                                <a href="{{ url_for('tags.editar', id=tag.id) }}" class="btn btn-warning" style="padding: 6px 12px; font-size: 12px;">
+                                    ✏️ Editar
+                                </a>
+                            </form>
+                            <form style="display: inline-block; margin: 0 2px;" method="POST" action="{{ url_for('tags.eliminar', id=tag.id) }}" onsubmit="return confirm('¿Estás seguro de que deseas eliminar este tag?');">
+                                <button type="submit" class="btn btn-danger" style="padding: 6px 12px; font-size: 12px;">
+                                    🗑️ Eliminar
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="5" style="text-align: center; padding: 40px; color: #666;">
+                            No hay tags disponibles. <a href="{{ url_for('tags.formulario') }}">Crear el primer tag</a>
+                        </td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+
+    {% set start_idx = (pagination.page - 1) * 10 + 1 if pagination.total > 0 else 0 %}
+    {% set end_idx = pagination.page * 10 if pagination.page * 10 < pagination.total else pagination.total %}
+    {{ pagination_info(pagination.total, start_idx, end_idx) }}
+
+    {{ pagination_controls(pagination, 'tags.listar', {'orden_por': orden_por, 'direccion': direccion}) }}
+
+    <!-- Navegación -->
+    <div style="margin-top: 30px; text-align: center;">
+        <a href="{{ url_for('tags.index') }}" class="btn btn-secondary">
+            ← Volver al índice de tags
+        </a>
+    </div>
+{% endblock %}

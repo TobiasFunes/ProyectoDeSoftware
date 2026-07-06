@@ -1,0 +1,204 @@
+{% extends "layout.html" %}
+{% from "macros/pagination.html" import pagination_controls, pagination_info %}
+
+{% block title %}Listado de Reseñas{% endblock %}
+
+{% block head %}
+    {{ super() }}
+    <link rel="stylesheet" href="{{ url_for('static', filename='sitios.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<h1>Listado de Reseñas</h1>
+
+<!-- Mostrar mensajes flash -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        <div class="messages messages-margin">
+            {% for category, message in messages %}
+                <div class="alert alert-{{ 'danger' if category == 'error' else category }}" role="alert">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endwith %}
+
+<section class="filtros-section" aria-labelledby="filtros-heading">
+    <h2 id="filtros-heading" class="visually-hidden">Filtros de reseñas</h2>
+    <form method="GET" action="{{ url_for('reseñas.index') }}" class="filtros" role="search" aria-label="Filtrar reseñas">
+        <fieldset class="filtros-fieldset">
+            <legend>Filtros principales</legend>
+            <div class="filtros-grid">
+                <div class="grupo">
+                    <label for="estado">Estado</label>
+                    <select name="estado" id="estado">
+                        <option value="">Todos</option>
+                        {% for estado in estados %}
+                            <option value="{{ estado.name }}" {% if request.args.get('estado') == estado.name %}selected{% endif %}>
+                                {{ estado.value }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="grupo">
+                    <label for="sitio">Sitio Histórico</label>
+                    <select name="sitio" id="sitio">
+                        <option value="">Todos</option>
+                        {% for sitio in sitios %}
+                            <option value="{{ sitio.id }}" {% if request.args.get('sitio') == sitio.id|string %}selected{% endif %}>
+                                {{ sitio.nombre_sitio }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="grupo rango-calificacion">
+                    <label for="calificacion_min">Calificación</label>
+                    <div class="rango-inputs">
+                        <select name="calificacion_min" id="calificacion_min">
+                            <option value="">Mín</option>
+                            {% for i in range(1, 6) %}
+                                <option value="{{ i }}" {% if request.args.get('calificacion_min') == i|string %}selected{% endif %}>{{ i }}</option>
+                            {% endfor %}
+                        </select>
+                        <span>a</span>
+                        <select name="calificacion_max" id="calificacion_max">
+                            <option value="">Máx</option>
+                            {% for i in range(1, 6) %}
+                                <option value="{{ i }}" {% if request.args.get('calificacion_max') == i|string %}selected{% endif %}>{{ i }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+                <div class="grupo rango-fechas">
+                    <label for="fecha_desde">Fecha desde</label>
+                    <input type="date" name="fecha_desde" id="fecha_desde" value="{{ request.args.get('fecha_desde', '') }}">
+                    <label for="fecha_hasta">Hasta</label>
+                    <input type="date" name="fecha_hasta" id="fecha_hasta" value="{{ request.args.get('fecha_hasta', '') }}">
+                </div>
+                <div class="grupo ancho">
+                    <label for="usuario">Usuario (email)</label>
+                    <input type="text" name="usuario" id="usuario" placeholder="Ej: usuario@example.com" value="{{ request.args.get('usuario', '') }}">
+                </div>
+            </div>
+            <div class="acciones">
+                <button type="submit" class="btn primario">Buscar</button>
+                <a href="{{ url_for('reseñas.index') }}" class="btn secundario" role="button">Limpiar</a>
+            </div>
+        </fieldset>
+    </form>
+</section>
+
+{{ pagination_info(total_resultados, start_idx, end_idx, filtros_activos) }}
+
+<section>
+    {% if reseñas %}
+    <div class="tabla-responsive">
+    <table class="tabla-sitios">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Usuario</th>
+                <th>Sitio Histórico</th>
+                <th class="sortable" data-sort="clasificacion">
+                    Clasificación
+                    {% if request.args.get('orden') == 'clasificacion' %}
+                        <span class="sort-indicator">{% if request.args.get('direccion', 'desc') == 'desc' %}▼{% else %}▲{% endif %}</span>
+                    {% endif %}
+                </th>
+                <th>Contenido</th>
+                <th>Estado</th>
+                <th class="sortable" data-sort="fecha">
+                    Fecha Creación
+                    {% if request.args.get('orden', 'fecha') == 'fecha' %}
+                        <span class="sort-indicator">{% if request.args.get('direccion', 'desc') == 'desc' %}▼{% else %}▲{% endif %}</span>
+                    {% endif %}
+                </th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for reseña in reseñas %}
+            <tr>
+                <td data-label="ID">{{ reseña.id }}</td>
+                <td data-label="Usuario">
+                    {% if reseña.usuario %}
+                        {{ reseña.usuario.email }}
+                    {% else %}
+                        -
+                    {% endif %}
+                </td>
+                <td data-label="Sitio">
+                    {% if reseña.sitio %}
+                        {{ reseña.sitio.nombre_sitio }}
+                    {% else %}
+                        -
+                    {% endif %}
+                </td>
+                <td data-label="Clasificación">
+                    <span class="clasificacion-simple">{{ reseña.clasificacion }}/5</span>
+                </td>
+                <td data-label="Contenido">
+                    {{ reseña.contenido[:100] }}{% if reseña.contenido|length > 100 %}...{% endif %}
+                </td>
+                <td data-label="Estado">
+                    {% if reseña.estado %}
+                        <span class="estado-{{ reseña.estado.name.lower() }}">{{ reseña.estado.value }}</span>
+                    {% else %}
+                        -
+                    {% endif %}
+                </td>
+                <td data-label="Fecha">
+                    {% if reseña.fecha_creacion %}
+                        {{ reseña.fecha_creacion.strftime('%Y-%m-%d %H:%M') }}
+                    {% else %}
+                        -
+                    {% endif %}
+                </td>
+                <td data-label="Acciones" class="acciones-cell">
+                    <a href="{{ url_for('reseñas.detalle', resena_id=reseña.id) }}" 
+                       class="btn-gestionar" 
+                       title="Ver detalles y gestionar reseña">
+                        📋 Gestionar
+                    </a>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+    {{ pagination_controls(pagination, 'reseñas.index', args_sin_page) }}
+    {% else %}
+    <p>No hay reseñas para mostrar.</p>
+    {% endif %}
+</section>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // Manejar clicks en headers ordenables
+    document.querySelectorAll('th.sortable').forEach(header => {
+        header.style.cursor = 'pointer';
+        header.addEventListener('click', () => {
+            const sortField = header.dataset.sort;
+            const currentParams = new URLSearchParams(window.location.search);
+            
+            // Determinar la nueva dirección
+            let newDirection = 'desc';
+            if (currentParams.get('orden') === sortField) {
+                // Si ya estamos ordenando por este campo, alternar dirección
+                newDirection = currentParams.get('direccion') === 'desc' ? 'asc' : 'desc';
+            }
+            
+            // Actualizar parámetros
+            currentParams.set('orden', sortField);
+            currentParams.set('direccion', newDirection);
+            
+            // Redirigir con nuevos parámetros
+            window.location.href = '{{ url_for("reseñas.index") }}?' + currentParams.toString();
+        });
+    });
+});
+</script>
+
+{% endblock %}

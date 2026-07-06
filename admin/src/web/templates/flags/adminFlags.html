@@ -1,0 +1,109 @@
+{% extends "layout.html" %}
+
+{% block title %}Feature Flags{% endblock %}
+
+{% block content %}
+    <h2>Manejo de Feature Flags</h2>
+
+    <!-- Mostrar mensajes flash -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="messages">
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ 'danger' if category == 'error' else 'success' }}" role="alert">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <div class="flags-container">
+        {% for flag in flags %}
+            <div class="card flag-card">
+                <div class="flag-header">
+                    <h3>{{ flag.nombre_formateado }}</h3>
+                    <div class="flag-status">
+                        {% if flag.estado.name == 'ON' %}
+                            <span class="badge badge-success">{{ flag.estado.name }}</span>
+                        {% else %}
+                            <span class="badge badge-secondary">{{ flag.estado.name }}</span>
+                        {% endif %}
+                    </div>
+                </div>
+                
+                <p class="flag-description">{{ flag.descripcion }}</p>
+                
+                <p class="flag-meta">
+                    <small>Última modificación: {{ flag.ultima_modificacion_usuario or 'N/A' }} 
+                    ({{ flag.ultima_modificacion_fecha.strftime('%Y-%m-%d %H:%M:%S') if flag.ultima_modificacion_fecha else 'N/A' }})</small>
+                </p>
+
+                <!-- Formulario dinámico -->
+                <form method="POST" action="{{ url_for('flags.toggle', nombre=flag.nombre) }}" class="toggle-form">
+                    
+                    <!-- Campo de mensaje solo para activar flags (OFF → ON) -->
+                    {% if flag.estado.name == 'OFF' %}
+                        <div class="form-group">
+                            <div>
+                                <label for="mensaje_{{ flag.nombre }}" class="form-label">
+                                    {% if 'mantenimiento' in flag.nombre.lower() %}
+                                        Mensaje de mantenimiento (obligatorio):
+                                    {% else %}
+                                        Mensaje/motivo del cambio (opcional):
+                                    {% endif %}
+                                </label>
+                                <textarea name="mensaje_mantenimiento" 
+                                         id="mensaje_{{ flag.nombre }}"
+                                         class="form-control textarea"
+                                         placeholder="{% if 'mantenimiento' in flag.nombre.lower() %}Describe el motivo del mantenimiento...{% else %}Describe el motivo del cambio (opcional)...{% endif %}"
+                                         maxlength="500"
+                                         {% if 'mantenimiento' in flag.nombre.lower() %}required{% endif %}></textarea>
+                                <small class="form-text">Máximo 500 caracteres.</small>
+                            </div>
+                            
+                            <!-- Confirmación especial solo para flags de mantenimiento -->
+                            {% if 'mantenimiento' in flag.nombre.lower() %}
+                                <div class="maintenance-confirmation">
+                                    <label class="checkbox-label">
+                                        <input type="checkbox" name="confirmar" required>
+                                        ⚠️ Confirmo que deseo activar el modo mantenimiento
+                                    </label>
+                                </div>
+                            {% endif %}
+                        </div>
+                    {% endif %}
+
+                    {% set es_mantenimiento = 'mantenimiento' in flag.nombre.lower() %}
+                    <div class="button-container">
+                        {% if flag.estado.name == 'ON' %}
+                            <button type="submit" class="btn btn-warning">
+                                {% if es_mantenimiento %}
+                                    🔓 Desactivar Mantenimiento
+                                {% else %}
+                                    ❌ Desactivar
+                                {% endif %}
+                            </button>
+                        {% else %}
+                            {% if es_mantenimiento %}
+                                <button type="submit" class="btn btn-danger">
+                                    🔧 Activar Mantenimiento
+                                </button>
+                            {% else %}
+                                <button type="submit" class="btn btn-primary">
+                                    ✅ Activar
+                                </button>
+                            {% endif %}
+                        {% endif %}
+                    </div>
+                </form>
+            </div>
+        {% endfor %}
+        
+        {% if not flags %}
+            <div class="no-flags" style="text-align: center; padding: 40px; color: #6c757d;">
+                <p>No hay flags configuradas en el sistema.</p>
+            </div>
+        {% endif %}
+    </div>
+{% endblock %}

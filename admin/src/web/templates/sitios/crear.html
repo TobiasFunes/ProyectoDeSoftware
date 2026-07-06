@@ -1,0 +1,286 @@
+{% extends "layout.html" %}
+
+
+{% block title %}Agregar Nuevo Sitio Histórico{% endblock %}
+
+{% block head %}
+    {{ super() }}
+    <link rel="stylesheet" href="{{ url_for('static', filename='sitios.css') }}">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="messages">
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ 'danger' if category == 'error' else 'success' }}" role="alert">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+    <div class="box">
+    <h1>Registrar un Nuevo Sitio Histórico</h1>
+
+    {% set form_data = form if form is defined else request.form %}
+    {% set selected_tags = form_data.getlist('tags_ids') if form_data else [] %}
+
+        <form id="form-crear-sitio" method="POST" action="{{ url_for('sitios.create_sitio') }}" novalidate>
+            <div id="form-errors" class="notification is-danger is-hidden" role="alert" aria-live="assertive"></div>
+            
+            <!-- Nombre del Sitio -->
+            <div class="field">
+                <label class="label" for="nombre_sitio">Nombre del Sitio</label>
+                <div class="control">
+                    <input class="input" type="text" name="nombre_sitio" id="nombre_sitio" placeholder="Ej: Palacio de la Legislatura" value="{{ form_data.get('nombre_sitio', '') }}" data-required="true" data-field-label="Nombre del Sitio" required minlength="5" maxlength="100">
+                </div>
+            </div>
+
+            <!-- Descripciones -->
+            <div class="field">
+                <label class="label" for="descripcion_breve">Descripción Breve</label>
+                <div class="control">
+                    <textarea class="textarea" name="descripcion_breve" id="descripcion_breve" placeholder="Un resumen conciso del sitio..." data-required="true" data-field-label="Descripción Breve" required minlength="10" maxlength="255">{{ form_data.get('descripcion_breve', '') }}</textarea>
+                </div>
+            </div>
+
+            <div class="field">
+                <label class="label" for="descripcion_completa">Descripción Completa</label>
+                <div class="control">
+                    <textarea class="textarea" name="descripcion_completa" id="descripcion_completa" placeholder="Historia detallada, características arquitectónicas, etc..." rows="5" data-required="true" data-field-label="Descripción Completa" required minlength="50">{{ form_data.get('descripcion_completa', '') }}</textarea>
+                </div>
+            </div>
+            
+            <!-- Ubicación Geográfica -->
+            <div class="field is-grouped">
+                <div class="control is-expanded">
+                    <label class="label" for="ciudad">Ciudad</label>
+                    <input class="input" type="text" name="ciudad" id="ciudad" placeholder="Ej: Avellaneda" value="{{ form_data.get('ciudad', '') }}" data-required="true" data-field-label="Ciudad" required minlength="3" maxlength="80">
+                </div>
+                <div class="control is-expanded">
+                    <label class="label" for="provincia">Provincia</label>
+                    <input class="input" type="text" name="provincia" id="provincia" placeholder="Ej: Neuquén" value="{{ form_data.get('provincia', '') }}" data-required="true" data-field-label="Provincia" required minlength="3" maxlength="80">
+                </div>
+            </div>
+
+            <!-- Ubicación en el Mapa -->
+            <label class="label">Ubicación en el mapa (haz clic para seleccionar)</label>
+            <div id="map"></div>
+            
+            <!-- Coordenadas -->
+            <div class="field is-horizontal">
+                <div class="field-body">
+                    <div class="field">
+                        <label class="label" for="lat">Latitud</label>
+                        <div class="control">
+                            <input class="input" type="text" name="lat" id="lat" readonly required placeholder="Se llenará automáticamente" value="{{ form_data.get('lat', '') }}" data-required="true" data-field-label="Latitud">
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label class="label" for="lng">Longitud</label>
+                        <div class="control">
+                            <input class="input" type="text" name="lng" id="lng" readonly required placeholder="Se llenará automáticamente" value="{{ form_data.get('lng', '') }}" data-required="true" data-field-label="Longitud">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Metadatos del Sitio -->
+            <div class="field is-grouped">
+                <!-- Estado de Conservación -->
+                <div class="control is-expanded">
+                    <label class="label" for="estado_conservacion">Estado de Conservación</label>
+                    <div class="select is-fullwidth">
+                        <select name="estado_conservacion" id="estado_conservacion" data-required="true" data-field-label="Estado de Conservación" required>
+                            <option value="" disabled {% if not form_data.get('estado_conservacion') %}selected{% endif %}>Seleccione una opción</option>
+                            {% for estado in estados %} 
+                                <option value="{{ estado.name }}" {% if form_data.get('estado_conservacion') == estado.name %}selected{% endif %}>{{ estado.value }}</option>
+                            {% endfor %}                           
+                        </select>
+                    </div>
+                </div>
+                
+                <!-- Categoría -->
+                <div class="control is-expanded">
+                    <label class="label" for="categoria">Categoría</label>
+                    <div class="select is-fullwidth">
+                        <select name="categoria" id="categoria" data-required="true" data-field-label="Categoría" required>
+                            <option value="" disabled {% if not form_data.get('categoria') %}selected{% endif %}>Seleccione una opción</option>
+                             {% for categoria in categorias %} 
+                                <option value="{{ categoria.name }}" {% if form_data.get('categoria') == categoria.name %}selected{% endif %}>{{ categoria.value }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- Selección de Tags -->
+            <div class="field">
+                <label class="label" for="tags_ids">Tags asociados</label>
+                <div class="tags-checkboxes">
+                    {% for tag in tags %}
+                        <label class="tag-checkbox">
+                            <input type="checkbox" name="tags_ids" value="{{ tag.id }}" {% if tag.id|string in selected_tags %}checked{% endif %}>
+                            <span class="tag-label">{{ tag.nombre }}</span>
+                        </label>
+                    {% endfor %}
+                </div>
+                <p class="help">Selecciona los tags que desees asociar.</p>
+            </div>
+
+            <!-- Año de Inauguración y Visibilidad -->
+            <div class="field">
+                 <label class="label" for="anio_inauguracion">Año de Inauguración</label>
+                 <div class="control">
+                     <input class="input" type="number" name="anio_inauguracion" id="anio_inauguracion" placeholder="Ej: 1931" min="1" max="2025" step="1" value="{{ form_data.get('anio_inauguracion', '') }}" data-required="true" data-field-label="Año de Inauguración" required>
+                 </div>
+            </div>
+
+            <div class="field">
+                <div class="control">
+                    <label class="checkbox">
+                        {% set visible_checked = ('visible' in form_data) or (form_data|length == 0) %}
+                        <input type="checkbox" name="visible" {% if visible_checked %}checked{% endif %}>
+                        Marcar como visible públicamente
+                    </label>
+                </div>
+            </div>
+
+            <!-- Botones de Acción -->
+            <div class="field is-grouped is-justify-content-center">
+                <div class="control">
+                    <button type="submit" class="button is-primary">Registrar Sitio</button>
+                </div>
+                <div class="control">
+                    <a href="{{ url_for('sitios.index') }}" class="button is-light">Cancelar</a>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const form = document.getElementById('form-crear-sitio');
+    const errorBox = document.getElementById('form-errors');
+    if (!form || !errorBox) {
+        return;
+    }
+    const requiredFields = Array.from(form.querySelectorAll('[data-required]'));
+
+    const removeErrorState = (field) => {
+        field.classList.remove('is-danger');
+        const selectWrapper = field.closest('.select');
+        if (selectWrapper) {
+            selectWrapper.classList.remove('is-danger');
+        }
+    };
+
+    const markFieldInvalid = (field) => {
+        field.classList.add('is-danger');
+        const selectWrapper = field.closest('.select');
+        if (selectWrapper) {
+            selectWrapper.classList.add('is-danger');
+        }
+    };
+
+    const isFieldEmpty = (field) => {
+        if (field.disabled || field.readOnly && field.value) {
+            return false;
+        }
+        if (field.tagName === 'SELECT') {
+            return !field.value;
+        }
+        const value = (field.value || '').trim();
+        return value === '';
+    };
+
+    requiredFields.forEach((field) => {
+        const eventName = field.tagName === 'SELECT' ? 'change' : 'input';
+        field.addEventListener(eventName, () => {
+            if (!isFieldEmpty(field)) {
+                removeErrorState(field);
+                if (requiredFields.every((f) => !isFieldEmpty(f))) {
+                    errorBox.classList.add('is-hidden');
+                    errorBox.innerHTML = '';
+                }
+            }
+        });
+    });
+
+    form.addEventListener('submit', (event) => {
+        const missingLabels = [];
+        requiredFields.forEach((field) => {
+            if (isFieldEmpty(field)) {
+                const label = field.dataset.fieldLabel || field.name;
+                missingLabels.push(label);
+                markFieldInvalid(field);
+            } else {
+                removeErrorState(field);
+            }
+        });
+
+        if (missingLabels.length > 0) {
+            event.preventDefault();
+            const uniqueLabels = [...new Set(missingLabels)];
+            errorBox.innerHTML = `
+                <strong>Por favor completa los siguientes campos:</strong>
+                <ul>${uniqueLabels.map((label) => `<li>${label}</li>`).join('')}</ul>
+            `;
+            errorBox.classList.remove('is-hidden');
+            const firstInvalid = requiredFields.find(isFieldEmpty);
+            if (firstInvalid) {
+                firstInvalid.focus({ preventScroll: false });
+            }
+        }
+    });
+
+    // Crear mapa
+    const map = L.map('map').setView([-34.9333, -57.95], 12);
+
+    // Capa base
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 18,
+        attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+
+    let marker;
+
+    const latInput = document.getElementById('lat');
+    const lngInput = document.getElementById('lng');
+
+    const existingLat = parseFloat(latInput.value);
+    const existingLng = parseFloat(lngInput.value);
+
+    if (!isNaN(existingLat) && !isNaN(existingLng)) {
+        marker = L.marker([existingLat, existingLng]).addTo(map);
+        map.setView([existingLat, existingLng], 12);
+    }
+
+    map.on('click', (e) => {
+        const lat = e.latlng.lat.toFixed(6);
+        const lng = e.latlng.lng.toFixed(6);
+
+        latInput.value = lat;
+        lngInput.value = lng;
+
+        removeErrorState(latInput);
+        removeErrorState(lngInput);
+
+        if (marker) {
+            marker.setLatLng(e.latlng);
+        } else {
+            marker = L.marker(e.latlng).addTo(map);
+        }
+    });
+
+
+});
+</script>
+
+{% endblock %}

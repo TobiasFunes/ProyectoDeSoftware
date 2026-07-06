@@ -1,0 +1,144 @@
+{% extends "layout.html" %}
+
+{% block title %}Gestión de Usuarios{% endblock %}
+
+{% block content %}
+<h2>Gestión de Usuarios</h2>
+
+<!-- Mensajes Flash -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+  {% if messages %}
+    {% for category, message in messages %}
+      <div class="alert alert-{{ category }}">
+        {{ message }}
+      </div>
+    {% endfor %}
+  {% endif %}
+{% endwith %}
+
+<div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 1rem;">
+    {% if check('user_create') %}
+    <a href="{{ url_for('usuarios.nuevo') }}" class="btn btn-primary">Crear nuevo usuario</a>
+    {% endif %}
+    {% if check('user_show') %}
+    <a href="{{ url_for('usuarios.gestion') }}" class="btn btn-secondary">Gestión de Roles y Estados</a>
+    {% endif %}
+</div>
+
+<!-- Filtros -->
+<section class="filtros-section" aria-labelledby="filtros-heading">
+    <h2 id="filtros-heading" class="visually-hidden">Filtros de usuarios</h2>
+    <form method="get" action="{{ url_for('usuarios.index') }}" class="filtros">
+        <fieldset class="filtros-fieldset">
+            <legend>Filtros de Búsqueda</legend>
+            <div class="filtros-grid">
+                <div class="grupo">
+                    <label for="email">Buscar por email</label>
+                    <input type="text" name="email" id="email" placeholder="ejemplo@correo.com" value="{{ request.args.get('email', '') }}">
+                </div>
+                <div class="grupo">
+                    <label for="activo">Estado</label>
+                    <select name="activo" id="activo">
+                        <option value="">Todos</option>
+                        <option value="SI" {% if request.args.get('activo') == 'SI' %}selected{% endif %}>Activo</option>
+                        <option value="NO" {% if request.args.get('activo') == 'NO' %}selected{% endif %}>Inactivo</option>
+                    </select>
+                </div>
+                <div class="grupo">
+                    <label for="rol">Rol</label>
+                    <select name="rol" id="rol">
+                        <option value="">Todos</option>
+                        {% for r in roles %}
+                        <option value="{{ r.nombre }}" {% if request.args.get('rol') == r.nombre %}selected{% endif %}>{{ r.nombre }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="grupo">
+                    <label for="order">Ordenar por</label>
+                    <select name="order" id="order">
+                        <option value="desc" {% if request.args.get('order', 'desc') == 'desc' %}selected{% endif %}>Más recientes</option>
+                        <option value="asc" {% if request.args.get('order') == 'asc' %}selected{% endif %}>Más antiguos</option>
+                    </select>
+                </div>
+            </div>
+            <div class="acciones">
+                <button type="submit" class="btn primario">Buscar</button>
+                <a href="{{ url_for('usuarios.index') }}" class="btn secundario">Limpiar</a>
+            </div>
+        </fieldset>
+    </form>
+</section>
+
+<!-- Tabla de Usuarios -->
+<section class="listado-section" aria-labelledby="listado-heading">
+    <h2 id="listado-heading" class="visually-hidden">Listado de usuarios</h2>
+    <div class="tabla-responsive">
+        <table class="tabla-sitios">
+            <thead>
+                <tr>
+                    <th>Email</th>
+                    <th>Nombre</th>
+                    <th>Apellido</th>
+                    <th>Activo</th>
+                    <th>Rol</th>
+                    {% if check('user_update') %}
+                    <th>Acciones</th>
+                    {% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in usuarios %}
+                <tr>
+                    <td data-label="Email">{{ u.email }}</td>
+                    <td data-label="Nombre">{{ u.nombre }}</td>
+                    <td data-label="Apellido">{{ u.apellido }}</td>
+                    <td data-label="Activo">{{ "SI" if u.activo else "NO" }}</td>
+                    <td data-label="Rol">{{ u.rol.nombre }}</td>
+                    {% if check('user_update') %}
+                    <td data-label="Acciones">
+                        
+                        <a href="{{ url_for('usuarios.editar', id=u.id) }}" class="btn btn-primary" style="padding: 6px 12px; font-size: 12px;">Editar</a>
+                        
+                        <form action="{{ url_for('usuarios.eliminar', id=u.id) }}" method="post" style="display:inline;">
+                            <button type="submit" class="btn btn-danger" style="padding: 6px 12px; font-size: 12px;" onclick="return confirm('¿Estás seguro de que deseas eliminar este usuario?')">Eliminar</button>
+                        </form>
+                        
+                        {% if u.rol.nombre != "ADMIN" %}
+                            <form method="POST" action="{{ url_for('usuarios.toggle_bloqueo', id=u.id) }}" style="display:inline;">
+                                {% if u.bloqueado %}
+                                    <button type="submit" class="btn btn-success" style="padding: 6px 12px; font-size: 12px;">Desbloquear</button>
+                                {% else %}
+                                    <button type="submit" class="btn btn-warning" style="padding: 6px 12px; font-size: 12px;">Bloquear</button>
+                                {% endif %}
+                            </form>
+                        {% endif %}
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" style="text-align: center; padding: 2rem;">No se encontraron usuarios con los filtros aplicados.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<!-- Paginación -->
+<div class="paginacion">
+    {% set max_pages = (total / per_page)|round(0, 'ceil')|int %}
+    {% if page > 1 %}
+        <a href="{{ url_for('usuarios.index', page=page-1, **request.args) }}">Anterior</a>
+    {% else %}
+        <span class="disabled">Anterior</span>
+    {% endif %}
+    
+    <span>Página {{ page }} de {{ max_pages }}</span>
+    
+    {% if page * per_page < total %}
+        <a href="{{ url_for('usuarios.index', page=page+1, **request.args) }}">Siguiente</a>
+    {% else %}
+        <span class="disabled">Siguiente</span>
+    {% endif %}
+</div>
+
+{% endblock %}

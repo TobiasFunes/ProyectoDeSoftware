@@ -1,0 +1,113 @@
+{% extends "layout.html" %}
+
+{% block title %}Historial de modificaciones{% endblock %}
+
+{% block content %}
+{% if paginacion %}
+    <h1>{{ titulo }}</h1>
+{% else %}
+    <h1>{{ titulo }}</h1>
+    <p>El sitio que buscas no existe.</p>
+{% endif %}
+
+{% if paginacion %}
+    <section aria-labelledby="filter-heading" class="filtros-section">
+        <h2 id="filter-heading" class="visually-hidden">Filtros de búsqueda</h2>
+        <form method="GET" action="{{ request.path }}" class="filtros" role="search" aria-label="Filtrar historial de modificaciones">
+            <fieldset class="filtros-fieldset">
+                <legend>Filtros</legend>
+                <div class="filtros-grid" style="grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));">
+                    <div class="grupo">
+                        <label for="usuario">Nombre de Usuario</label>
+                        <input type="text" name="usuario" id="usuario" placeholder="Ej: Juan Pérez" value="{{ request.args.get('usuario','') }}" maxlength="100" pattern="[A-Za-z0-9áéíóúÁÉÍÓÚñÑ\s]*" title="Solo se permiten letras, números y espacios.">
+                    </div>
+                    <div class="grupo">
+                        <label for="accion">Tipo de Acción</label>
+                        <select name="accion" id="accion">
+                            <option value="">Todas</option>
+                            {% set acciones = [
+                                "Creación de sitio", "Actualización de sitio", "Eliminación de sitio",
+                                "Cambio de tags", "Cambio de estado", "Cambio de imágenes"
+                            ] %}
+                            {% for acc in acciones %}
+                                <option value="{{ acc }}" {% if request.args.get('accion') == acc %}selected{% endif %}>{{ acc }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="grupo rango-fechas">
+                        <label for="fecha_desde">Desde</label>
+                        <input type="date" name="fecha_desde" id="fecha_desde" value="{{ request.args.get('fecha_desde', '') }}" max="{{ now.strftime('%Y-%m-%d') if now else '' }}">
+                        <label for="fecha_hasta">Hasta</label>
+                        <input type="date" name="fecha_hasta" id="fecha_hasta" value="{{ request.args.get('fecha_hasta', '') }}" max="{{ now.strftime('%Y-%m-%d') if now else '' }}">
+                    </div>
+                </div>
+                <div class="acciones">
+                    <button type="submit" class="btn primario">Buscar</button>
+                    <a href="{{ request.path }}" class="btn secundario" role="button">Limpiar</a>
+                </div>
+            </fieldset>
+        </form>
+    </section>
+
+    <section aria-labelledby="results-heading" class="listado-section">
+        <h2 id="results-heading" class="visually-hidden">Resultados de búsqueda</h2>
+        <p>
+            Resultados encontrados: {{ paginacion.total }}
+            {% if paginacion.total and request.args %}
+                <span class="badge-filtros">Filtros activos</span>
+            {% endif %}
+        </p>
+        <div class="tabla-responsive">
+            <table class="tabla-sitios">
+                <thead>
+                    <tr>
+                        <th>Sitio afectado</th>
+                        <th>Usuario que realizó la acción</th>
+                        <th>Fecha y hora</th>
+                        <th>Tipo de acción</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for accion in paginacion.items %}
+                    <tr>
+                        <td data-label="Sitio afectado">{{ accion.sitio.nombre_sitio }}</td>
+                        <td data-label="Usuario">{{ accion.usuario.nombre }} {{ accion.usuario.apellido }}</td>
+                        <td data-label="Fecha y hora">{{ accion.fecha_hora.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                        <td data-label="Tipo de acción">{{ accion.tipo_accion }}</td>
+                    </tr>
+                    {% endfor %}
+                    {% if not paginacion.items %}
+                    <tr>
+                        <td colspan="4" style="text-align: center; padding: 2rem; color: #666;">No hay modificaciones registradas para esta consulta.</td>
+                    </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if paginacion.pages > 1 %}
+            <nav class="paginacion" aria-label="Paginación de resultados">
+                {% set args_sin_page = request.args.to_dict() %}
+                {% if args_sin_page.pop('page', None) %}{% endif %}
+                
+                {% if paginacion.has_prev %}
+                    <a href="{{ url_for(request.endpoint, id_sitio=sitio_filtrado.id, page=paginacion.prev_num, **args_sin_page) }}" class="btn paginacion-btn">Anterior</a>
+                {% else %}
+                    <span class="disabled btn paginacion-btn">Anterior</span>
+                {% endif %}
+                
+                <span class="paginacion-info">Página {{ paginacion.page }} de {{ paginacion.pages }}</span>
+                
+                {% if paginacion.has_next %}
+                    <a href="{{ url_for(request.endpoint, id_sitio=sitio_filtrado.id, page=paginacion.next_num, **args_sin_page) }}" class="btn paginacion-btn">Siguiente</a>
+                {% else %}
+                    <span class="disabled btn paginacion-btn">Siguiente</span>
+                {% endif %}
+            </nav>
+        {% endif %}
+    </section>
+
+<a href="{{ url_for('sitios.listar') }}" class="btn secundario">Volver al listado de sitios</a>
+
+{% endif %}
+{% endblock %}

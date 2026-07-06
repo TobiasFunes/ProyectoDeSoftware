@@ -1,0 +1,257 @@
+{% extends "layout.html" %}
+{% from "macros/pagination.html" import pagination_controls, pagination_info %}
+
+{% block title %}Listado de sitios{% endblock %}
+
+{% block head %}
+    {{ super() }}
+    <link rel="stylesheet" href="{{ url_for('static', filename='sitios.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<h1>Listado de Sitios Históricos</h1>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        <div class="messages messages-margin">
+            {% for category, message in messages %}
+                <div class="alert alert-{{ 'danger' if category == 'error' else category }}" role="alert">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+{% endwith %}
+
+<section class="filtros-section" aria-labelledby="filtros-heading">
+    <h2 id="filtros-heading" class="visually-hidden">Filtros de sitios históricos</h2>
+    <form method="GET" action="{{ url_for('sitios.listar') }}" class="filtros" role="search" aria-label="Filtrar sitios históricos">
+        <fieldset class="filtros-fieldset">
+            <legend>Filtros principales</legend>
+            <div class="filtros-grid">
+                <div class="grupo">
+                    <label for="ciudad">Ciudad</label>
+                    <input type="text" name="ciudad" id="ciudad" placeholder="Ej: Córdoba" value="{{ request.args.get('ciudad','') }}">
+                </div>
+                <div class="grupo">
+                    <label for="provincia">Provincia</label>
+                    <select name="provincia" id="provincia">
+                        <option value="">Todas</option>
+                        {% set provincias = [
+                                'Buenos Aires', 'Catamarca', 'Chaco', 'Chubut', 'Córdoba', 
+                                'Corrientes', 'Entre Ríos', 'Formosa', 'Jujuy', 'La Pampa', 
+                                'La Rioja', 'Mendoza', 'Misiones', 'Neuquén', 'Río Negro', 
+                                'Salta', 'San Juan', 'San Luis', 'Santa Cruz', 'Santa Fe', 
+                                'Santiago del Estero', 'Tierra del Fuego', 'Tucumán'
+                        ] %}
+                        {% for prov in provincias %}
+                            <option value="{{ prov }}" {% if request.args.get('provincia') == prov %}selected{% endif %}>{{ prov }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="grupo multi">
+                    <label>Tags</label>
+                    <div class="tags-checkboxes">
+                        {% for tag in tags %}
+                            <label class="tag-checkbox">
+                                <input type="checkbox" name="tags" value="{{ tag.id }}" {% if tag.id|string in request.args.getlist('tags') %}checked{% endif %}>
+                                <span class="tag-label">{{ tag.nombre }}</span>
+                            </label>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="grupo">
+                    <label for="estado">Estado conservación</label>
+                    <select name="estado" id="estado">
+                        <option value="">Todos</option>
+                        <option value="Bueno" {% if request.args.get('estado') == 'Bueno' %}selected{% endif %}>Bueno</option>
+                        <option value="Regular" {% if request.args.get('estado') == 'Regular' %}selected{% endif %}>Regular</option>
+                        <option value="Malo" {% if request.args.get('estado') == 'Malo' %}selected{% endif %}>Malo</option>
+                    </select>
+                </div>
+                <div class="grupo rango-fechas">
+                    <label for="fecha_desde">Registro desde</label>
+                    <input type="date" name="fecha_desde" id="fecha_desde" value="{{ request.args.get('fecha_desde', '') }}">
+                    <label for="fecha_hasta">Hasta</label>
+                    <input type="date" name="fecha_hasta" id="fecha_hasta" value="{{ request.args.get('fecha_hasta', '') }}">
+                </div>
+                <div class="grupo checkbox">
+                    <label class="inline">
+                        <input type="checkbox" name="visible" value="1" {% if request.args.get('visible') %}checked{% endif %}>
+                        Solo visibles
+                    </label>
+                </div>
+                <div class="grupo ancho">
+                    <label for="texto">Texto libre</label>
+                    <input type="text" name="texto" id="texto" placeholder="Nombre, descripción..." value="{{ request.args.get('texto', '') }}">
+                </div>
+                <div class="grupo orden">
+                    <label for="orden">Ordenar por</label>
+                    <div class="orden-flex">
+                        <select name="orden" id="orden">
+                            <option value="fecha" {% if request.args.get('orden') == 'fecha' %}selected{% endif %}>Fecha</option>
+                            <option value="nombre" {% if request.args.get('orden') == 'nombre' %}selected{% endif %}>Nombre</option>
+                            <option value="ciudad" {% if request.args.get('orden') == 'ciudad' %}selected{% endif %}>Ciudad</option>
+                        </select>
+                        <select name="direccion" id="direccion" class="direccion" aria-label="Dirección de orden" title="Dirección de orden">
+                            <option value="asc" {% if request.args.get('direccion') == 'asc' %}selected{% endif %}>Asc</option>
+                            <option value="desc" {% if request.args.get('direccion') == 'desc' %}selected{% endif %}>Desc</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+            <div class="acciones">
+                <button type="submit" class="btn primario">Buscar</button>
+                <a href="{{ url_for('sitios.listar') }}" class="btn secundario" role="button">Limpiar</a>
+            </div>
+        </fieldset>
+    </form>
+</section>
+
+{{ pagination_info(total_resultados, start_idx, end_idx, filtros_activos) }}
+
+{% if sitios %}
+<section class="listado-section" aria-labelledby="listado-heading">
+    <h2 id="listado-heading">Listado de sitios</h2>
+    <div class="tabla-responsive">
+    <table class="tabla-sitios">
+        <thead>
+            <tr>
+                <th>Nombre del Sitio</th>
+                <th>Descripción Breve</th>
+                <th>Descripción Completa</th>
+                <th>Ciudad</th>
+                <th>Provincia</th>
+                <th>Latitud</th>
+                <th>Longitud</th>
+                <th>Estado Conservación</th>
+                <th>Categoría</th>
+                <th>Año Inauguración</th>
+                <th>Fecha de Registro</th>
+                <th>Visible</th>
+                <th>Acciones</th> 
+
+            </tr>
+        </thead>
+        <tbody>
+            {% for sitio in sitios %}
+            {% set estado = sitio.estado_conservacion or sitio.estado %}
+            {% set estado_val = estado.value if (estado and estado.value is defined) else estado %}
+            {% if estado_val %}{% set clase_estado = 'estado-' + estado_val|lower %}{% endif %}
+            <tr>
+                <td data-label="Nombre">{{ sitio.nombre_sitio }}</td>
+                <td data-label="Desc. Breve">{{ sitio.descripcion_breve | truncate(100) }}</td>
+                <td data-label="Desc. Completa">{{ sitio.descripcion_completa | truncate(100) }}</td>
+                <td data-label="Ciudad">{{ sitio.ciudad }}</td>
+                <td data-label="Provincia">{{ sitio.provincia }}</td>
+                <td data-label="Latitud">{{ sitio.latitud }}</td>
+                <td data-label="Longitud">{{ sitio.longitud }}</td>
+                <td data-label="Estado">
+                    {% if estado_val %}
+                        <span class="{{ clase_estado }}">{{ estado_val }}</span>
+                    {% else %}-{% endif %}
+                </td>
+                <td data-label="Categoría">{{ sitio.categoria.value if sitio.categoria else '-' }}</td>
+                <td data-label="Año">{{ sitio.anio_inauguracion or '-' }}</td>
+                <td data-label="Registro">{{ sitio.fecha_de_registro.strftime('%Y-%m-%d') }}</td>
+                <td data-label="Visible">{{ 'Sí' if sitio.visible else 'No' }}</td>
+                <td data-label="Acciones">
+                    {% if check('historial_view') %}
+                    <form method="GET" action="{{ url_for('sitios.editar_form', sitio_id=sitio.id) }}" >
+                        <button type="submit">Editar</button>
+                    </form>
+                    {% endif %}
+                    {% if check('historial_view') %}
+                    <form method="POST" action="{{ url_for('sitios.eliminar', sitio_id=sitio.id) }}" class="form-eliminar" data-id="{{ sitio.id }}">
+                        <button type="button" class="btn-open-delete" data-id="{{ sitio.id }}">Eliminar</button>
+                    </form>
+                    {% endif %}
+                        <form method="GET" action="{{ url_for('sitios.ver_tags', id_sitio=sitio.id) }}">
+                            <button type="submit">Ver tags</button>
+                        </form> 
+                    {% if check('historial_view') %}
+                        <form method="GET" action="{{ url_for('historial.listar_sitio', id_sitio=sitio.id) }}">
+                            <button type="submit">Historial de modificaciones</button>
+                        </form>
+                    {% endif %}
+                    </form>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</section>
+
+{{ pagination_controls(pagination, 'sitios.listar', args_sin_page, show_export=True, export_endpoint='exporter.exportar_csv') }}
+
+{% else %}
+<p>No se encontraron resultados con los filtros aplicados.</p>
+{% endif %}
+<a href="{{ url_for('sitios.index') }}" class="button">Volver al inicio</a>
+
+<!-- Modal de confirmación -->
+<div id="modal-delete" class="modal is-hidden" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modal-delete-title">
+    <div class="modal-dialog">
+        <h3 id="modal-delete-title">Confirmar eliminación</h3>
+        <p>¿Seguro que querés eliminar este sitio?</p>
+        <div class="modal-actions">
+            <button type="button" id="delete-cancel" class="btn secundario">Cancelar</button>
+            <button type="button" id="delete-confirm" class="btn peligro">Eliminar</button>
+        </div>
+    </div>
+</div>
+<div id="modal-backdrop" class="modal-backdrop is-hidden"></div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    let pendingForm = null;
+    const modal = document.getElementById('modal-delete');
+    const backdrop = document.getElementById('modal-backdrop');
+    const btnCancel = document.getElementById('delete-cancel');
+    const btnConfirm = document.getElementById('delete-confirm');
+
+    function openModal(form){
+        pendingForm = form;
+        modal.classList.remove('is-hidden');
+        backdrop.classList.remove('is-hidden');
+        modal.setAttribute('aria-hidden','false');
+        btnConfirm.focus();
+    }
+    function closeModal(){
+        modal.classList.add('is-hidden');
+        backdrop.classList.add('is-hidden');
+        modal.setAttribute('aria-hidden','true');
+        pendingForm = null;
+    }
+    document.querySelectorAll('.btn-open-delete').forEach(btn => {
+        btn.addEventListener('click', e => {
+            const form = e.target.closest('form');
+            openModal(form);
+        });
+    });
+    btnCancel.addEventListener('click', closeModal);
+    backdrop.addEventListener('click', closeModal);
+    document.addEventListener('keydown', (e)=>{ if(e.key==='Escape') closeModal(); });
+
+    btnConfirm.addEventListener('click', async () => {
+        if(!pendingForm) return;
+        btnConfirm.disabled = true;
+        btnConfirm.textContent = 'Eliminando...';
+        try {
+            const action = pendingForm.getAttribute('action');
+            // Simplemente enviamos el formulario. El backend se encargará de redirigir.
+            pendingForm.submit();
+        } catch (err) {
+            alert('Error al intentar eliminar el sitio.');
+        } finally {
+            closeModal();
+            btnConfirm.disabled = false;
+            btnConfirm.textContent = 'Eliminar';
+        }
+    });
+});
+</script>
+
+{% endblock %}

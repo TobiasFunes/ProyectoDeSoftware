@@ -1,0 +1,37 @@
+{% extends "layout.html" %}
+
+{% block title %}Sitios Historicos{% endblock %}
+
+{% block head %}
+    {{ super() }}
+    <link rel="stylesheet" href="{{ url_for('static', filename='sitios.css') }}">
+{% endblock %}
+
+{% block content %}
+<div class="sitios-index">
+    <section class="seccion-accesos-sitios">
+        <h1>Gestión de sitios históricos</h1>
+        <div class="rejilla-accesos">
+            <article class="tarjeta-acceso card">
+                <div class="tarjeta-acceso__icono">📋</div>
+                <h2>Explorá el listado</h2>
+                <p>Filtrá por ciudad, estado o visibilidad y encontrá el sitio que querés actualizar.</p>
+                <a class="btn btn-primary" href="{{ url_for('sitios.listar') }}">Ir al listado</a>
+            </article>
+            {% if check('historial_view') %}
+                <article class="tarjeta-acceso card">
+                    <div class="tarjeta-acceso__icono">✨</div>
+                    <h2>Agregar un nuevo sitio</h2>
+                    <p>Ingresa los datos necesarios para crear un nuevo sitio histórico.</p>
+                        <a class="btn btn-success" href="{{ url_for('sitios.crear_form') }}">Crear sitio</a>
+            {% endif %}
+            </article>
+            <article class="tarjeta-acceso card">
+                <div class="tarjeta-acceso__icono">🏠</div>
+                <h2>Regresar al inicio</h2>
+                <a class="btn" href="{{ url_for('home') }}">Ir al inicio</a>
+            </article>
+        </div>
+    </section>
+</div>
+{% endblock %}

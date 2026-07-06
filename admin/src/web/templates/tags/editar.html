@@ -1,0 +1,76 @@
+{% extends "layout.html" %}
+
+{% block title %}Editar Tag{% endblock %}
+
+{% block content %}
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+        <h2>Editar Tag #{{ tag.id if tag else 'Nuevo' }}</h2>
+        <a href="{{ url_for('tags.listar') }}" class="btn btn-secondary">
+            ← Volver al listado
+        </a>
+    </div>
+
+    <!-- Mostrar mensajes flash -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="messages">
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ 'danger' if category == 'error' else 'success' }}" role="alert">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <!-- Formulario de edición -->
+    <div class="card" style="max-width: 600px; margin: 0 auto;">
+        <form method="POST">
+            <div class="form-group">
+                <label for="nombre" class="form-label">Nombre del Tag:</label>
+                <input type="text" 
+                       id="nombre" 
+                       name="nombre" 
+                       class="form-control" 
+                       value="{{ nombre if nombre else (tag.nombre if tag else '') }}"
+                       placeholder="Ingresa el nombre del tag"
+                       required
+                       minlength="3"
+                       maxlength="50"
+                       pattern="[A-Za-záéíóúÁÉÍÓÚñÑ\s]+"
+                       title="El nombre debe tener entre 3 y 50 caracteres, y solo puede contener letras y espacios.">
+                <small class="form-text">Ejemplo: Historia, Cultura, Patrimonio (3-50 caracteres, único). El slug se generará automáticamente.</small>
+            </div>
+
+            {% if tag and tag.slug %}
+            <div class="form-group">
+                <label class="form-label">Slug actual:</label>
+                <div style="padding: 8px 12px; background-color: #f5f5f5; border: 1px solid #ddd; border-radius: 4px; color: #666;">
+                    {{ tag.slug }}
+                </div>
+                <small class="form-text">El slug se actualizará automáticamente al cambiar el nombre.</small>
+            </div>
+            {% endif %}
+
+            <div class="button-container" style="display: flex; gap: 12px; justify-content: space-between; margin-top: 24px;">
+                <div>
+                    {% if tag %}
+                    <form style="display: inline-block;" method="POST" action="{{ url_for('tags.eliminar', id=tag.id) }}" onsubmit="return confirm('¿Estás seguro de que deseas eliminar este tag?');">
+                        <button type="submit" class="btn btn-danger">
+                            🗑️ Eliminar Tag
+                        </button>
+                    </form>
+                    {% endif %}
+                </div>
+                <div style="display: flex; gap: 12px;">
+                    <a href="{{ url_for('tags.listar') }}" class="btn btn-secondary">
+                        Cancelar
+                    </a>
+                    <button type="submit" class="btn btn-primary">
+                        💾 Guardar Cambios
+                    </button>
+                </div>
+            </div>
+        </form>
+    </div>
+{% endblock %}

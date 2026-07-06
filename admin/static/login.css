@@ -1,0 +1,61 @@
+
+    .login-container {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 80vh;
+    }
+    .login-box {
+      background: #1976d2; /* Verde agua */
+      padding: 48px 36px;
+      border-radius: 10px;
+      box-shadow: 0 4px 24px rgba(0,0,0,0.08);
+      width: 100%;
+      max-width: 400px;
+      text-align: center;
+    }
+    .login-box h1 {
+      color: #fff;
+      font-size: 2rem;
+      margin-bottom: 32px;
+      letter-spacing: 2px;
+    }
+    .login-box input[type="email"],
+    .login-box input[type="password"] {
+      width: 100%;
+      padding: 12px;
+      margin-bottom: 18px;
+      border: none;
+      border-radius: 6px;
+      background: #e3f2fd;
+      font-size: 1rem;
+      color: #333;
+    }
+    .login-box input[type="submit"] {
+      background: #b3aaff;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 12px 0;
+      width: 60%;
+      font-size: 1rem;
+      cursor: pointer;
+      margin-top: 10px;
+      transition: background 0.2s;
+    }
+    .login-box input[type="submit"]:hover {
+      background: #9575cd;
+    }
+    .flash {
+      margin-bottom: 16px;
+      padding: 10px;
+      border-radius: 6px;
+      background: #e57373;
+      color: #fff;
+      font-weight: bold;
+    }
+
+    body {
+      background: #cfffaf;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }

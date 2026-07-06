@@ -1,0 +1,70 @@
+{% extends "layout.html" %}
+
+{% block title %}Tags del Sitio: {{ sitio.nombre_sitio }}{% endblock %}
+
+{% block content %}
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+        <h2>Tags del Sitio: "{{ sitio.nombre_sitio }}" ({{ tags|length }})</h2>
+        <a href="{{ url_for('sitios.listar') }}" class="btn btn-secondary">
+            ← Volver
+        </a>
+    </div>
+
+    <!-- Mostrar mensajes flash -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="messages">
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ 'danger' if category == 'error' else 'success' }}" role="alert">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <!-- Tabla de tags -->
+    <div class="tabla-responsive">
+        <table class="tabla-sitios">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Nombre</th>
+                    <th>Slug</th>
+                    <th>Fecha Creación</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% if tags %}
+                    {% for tag in tags %}
+                    <tr>
+                        <td>{{ tag.id }}</td>
+                        <td>{{ tag.nombre }}</td>
+                        <td>{{ tag.slug or '-' }}</td>
+                        <td>
+                            {% if tag.fecha_creacion %}
+                                {{ tag.fecha_creacion.strftime('%d/%m/%Y') }}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr>
+                        <td colspan="4" style="text-align: center; padding: 40px; color: #666;">
+                            Este sitio no tiene tags asociados.
+                        </td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Navegación -->
+    <div>
+        <a href="{{ url_for('sitios.listar') }}" class="btn btn-secondary">
+            ← Volver al listado
+        </a>
+    </div>
+{% endblock %}

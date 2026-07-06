@@ -1,0 +1,61 @@
+{% extends "layout.html" %}
+
+{% block title %}Gestión de Tags{% endblock %}
+
+{% block content %}
+    <div style="text-align: center; max-width: 800px; margin: 0 auto; padding: 40px 20px;">
+        
+        <div style="margin-bottom: 40px;">
+            <h1 style="color: #333; font-size: 32px; margin-bottom: 16px;">🏷️ Gestión de Tags</h1>
+            <p style="color: #666; font-size: 18px; line-height: 1.6;">
+                Administra las etiquetas que se utilizan para categorizar y organizar el contenido del sistema.
+            </p>
+        </div>
+
+                <!-- Navegación -->
+        <div style="margin-top: 30px;">
+            <a href="{{ url_for('home') }}" class="btn btn-secondary">
+                ← Volver al inicio
+            </a>
+        </div>
+
+        <!-- Cards de acciones ---->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; margin-bottom: 40px;">
+            
+            <!-- Card Ver Listado -->
+            <div class="card" style="text-align: center; padding: 30px;">
+                <div style="font-size: 48px; margin-bottom: 16px;">📋</div>
+                <h3 style="color: #333; margin-bottom: 12px;">Ver Listado</h3>
+                <p style="color: #666; margin-bottom: 20px; font-size: 14px;">
+                    Visualiza todas las tags existentes con opciones para editar y eliminar
+                </p>
+                <a href="{{ url_for('tags.listar') }}" class="btn btn-primary">
+                    Ver Listado de Tags
+                </a>
+            </div>
+
+            <!-- Card Crear Nuevo -->
+            <div class="card" style="text-align: center; padding: 30px;">
+                <div style="font-size: 48px; margin-bottom: 16px;">➕</div>
+                <h3 style="color: #333; margin-bottom: 12px;">Crear Nuevo</h3>
+                <p style="color: #666; margin-bottom: 20px; font-size: 14px;">
+                    Agrega una nueva etiqueta al sistema con nombre y slug personalizado
+                </p>
+                <a href="{{ url_for('tags.formulario') }}" class="btn btn-primary">
+                    Agregar Nuevo Tag
+                </a>
+            </div>
+
+        </div>
+
+        <!-- Información adicional -->
+        <div class="card" style="background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%); border: 1px solid #2196f3; padding: 20px;">
+            <h4 style="color: #1976d2; margin-top: 0; margin-bottom: 12px;">💡 Información sobre Tags</h4>
+            <p style="color: #1565c0; margin: 0; font-size: 14px; line-height: 1.5;">
+                Las tags son etiquetas que ayudan a categorizar y organizar el contenido. 
+                El <strong>slug</strong> es la versión amigable para URLs que se genera automáticamente desde el nombre.
+            </p>
+        </div>
+
+    </div>
+{% endblock %}

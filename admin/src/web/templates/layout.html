@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <title>{% block title %}Repositorio de Sitios Históricos{% endblock %}</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    {% block head %}
+        <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+        <link rel="stylesheet" href="{{ url_for('static', filename='flash.css') }}" />
+    {% endblock %}
+</head>
+
+<!-- Script para el menu de cuenta -->
+<script>
+function toggleUserMenu() {
+    var menu = document.getElementById('userDropdown');
+    menu.style.display = (menu.style.display === 'block') ? 'none' : 'block';
+}
+window.onclick = function(event) {
+    if (!event.target.matches('.user-btn')) {
+        var dropdown = document.getElementById('userDropdown');
+        if (dropdown && dropdown.style.display === 'block') {
+            dropdown.style.display = 'none';
+        }
+    }
+}
+</script>
+
+<body>
+    <header>
+    {% block header %}
+    <div class="header-content">
+        <div class="logo-placeholder">
+            <img width="80" height="80" src="{{ url_for('static', filename='logo_repo.png') }}" alt="Repositorio de Sitios Históricos">
+        </div>
+        <div class="Titulo-content">
+            <h1>Bienvenido al Repositorio de Sitios Históricos</h1>
+        </div>
+        <div class="user-section">
+            <div class="user-menu">
+                <button class="user-btn" onclick="toggleUserMenu()">Cuenta</button>
+                <div id="userDropdown" class="user-dropdown">
+                    {% if is_authenticated() %}
+                        <a href="{{ url_for('auth.logout') }}">Cerrar sesión</a>
+                    {% else %}
+                        <a href="{{ url_for('auth.login') }}">Iniciar sesión</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endblock %}
+    </header>
+    <div class="container">
+        <nav class="sidebar">
+            {% block sidebar %}
+            <ul>
+                <li><a href="{{ url_for('home') }}">Inicio</a></li>
+                {% if is_authenticated() %}
+                    <li><a href="{{ url_for('sitios.index') }}">Gestión de sitios históricos</a></li> 
+                    {% if check('reseñas_index') %}
+                        <li><a href="{{ url_for('reseñas.index') }}">Moderación de reseñas</a></li>
+                    {% endif %}
+                    {% if check('flags_edit') %}
+                        <li><a href="{{ url_for('flags.index') }}">Gestión de banderas</a></li>
+                    {% endif %}
+                    {% if check('user_index') %}
+                        <li><a href="{{ url_for('usuarios.index') }}">Gestión de usuarios</a></li>
+                    {% endif %}
+                    {% if check('tag_index') %}
+                        <li><a href="{{ url_for('tags.index') }}">Gestión de tags</a></li>
+                    {% endif %}
+                {% endif %}
+            </ul>
+            {% endblock %}
+        </nav>
+
+        <main>
+            {% block content %}
+            <p>Contenido principal aquí.</p>
+            {% endblock %}
+        </main>
+    </div>
+    {% block footer %}
+    <footer>
+        <h3 class="textoFooter">&copy; 2025 Repositorio de Sitios Históricos. Todos los derechos reservados.</h3>
+    </footer>
+    {% endblock %}
+</body>
+</html>

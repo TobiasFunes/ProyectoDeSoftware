@@ -1,0 +1,67 @@
+{% extends "layout.html" %}
+
+{% block title %}Nuevo Usuario{% endblock %}
+
+{% block content %}
+{% if modo == "crear" %} <h2>Crear Usuario</h2>{% else %} <h2>Editar Usuario</h2> {% endif %}
+
+<div class="card" style="max-width: 600px; margin: 2rem auto;">
+    <form method="post">
+        <div class="form-group">
+            <label for="email" class="form-label">Email:</label>
+            <input type="email" id="email" name="email" class="form-control" value="{{ data.email if data else '' }}" required maxlength="254">
+            {% if errors and errors.email %}<p class="alert alert-danger" style="padding: 8px; margin-top: 8px;">{{ errors.email }}</p>{% endif %}
+        </div>
+
+        <div class="form-group">
+            <label for="nombre" class="form-label">Nombre:</label>
+            <input type="text" id="nombre" name="nombre" class="form-control" value="{{ data.nombre if data else '' }}" required minlength="2" maxlength="50" pattern="[A-Za-záéíóúÁÉÍÓÚñÑ\s]+" title="Solo se permiten letras y espacios.">
+            {% if errors and errors.nombre %}<p class="alert alert-danger" style="padding: 8px; margin-top: 8px;">{{ errors.nombre }}</p>{% endif %}
+        </div>
+
+        <div class="form-group">
+            <label for="apellido" class="form-label">Apellido:</label>
+            <input type="text" id="apellido" name="apellido" class="form-control" value="{{ data.apellido if data else '' }}" required minlength="2" maxlength="50" pattern="[A-Za-záéíóúÁÉÍÓÚñÑ\s]+" title="Solo se permiten letras y espacios.">
+            {% if errors and errors.apellido %}<p class="alert alert-danger" style="padding: 8px; margin-top: 8px;">{{ errors.apellido }}</p>{% endif %}
+        </div>
+
+        <div class="form-group">
+            <label for="password" class="form-label">Contraseña:</label>
+            <input type="password" id="password" name="password" class="form-control" {% if modo == 'crear' %}required{% endif %} minlength="8" pattern="(?=.*\d)(?=.*[a-z])(?=.*[A-Z]).{8,}" title="La contraseña debe tener al menos 8 caracteres, incluyendo una mayúscula, una minúscula y un número.">
+            {% if modo == 'editar' %}<small class="form-text">Dejar en blanco para no cambiar la contraseña.</small>{% endif %}
+            {% if errors and errors.password %}<p class="alert alert-danger" style="padding: 8px; margin-top: 8px;">{{ errors.password }}</p>{% endif %}
+        </div>
+
+        <div class="form-group">
+            <label for="activo" class="form-label">Activo:</label>
+            <select name="activo" id="activo" class="form-control">
+                <option value="SI" {% if data and data.get('activo') == 'SI' %}selected{% endif %}>SI</option>
+                <option value="NO" {% if data and data.get('activo') == 'NO' %}selected{% endif %}>NO</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="role_id" class="form-label">Rol:</label>
+            <select name="role_id" id="role_id" class="form-control" required>
+                {% for r in roles %}
+                    <option value="{{ r.id }}" {% if data and data.get('role_id')|int == r.id %}selected{% endif %}>
+                        {{ r.nombre }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 2rem;">
+            <a href="{{ url_for('usuarios.index') }}" class="btn btn-secondary">Volver al listado</a>
+            <button type="submit" class="btn btn-primary">
+                {% if modo == "crear" %}
+                    Crear Usuario
+                {% else %}
+                    Guardar Cambios
+                {% endif %}
+            </button>
+        </div>
+    </form>
+</div>
+
+{% endblock %}

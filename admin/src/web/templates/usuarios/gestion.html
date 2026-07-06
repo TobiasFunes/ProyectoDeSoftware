@@ -1,0 +1,39 @@
+{% extends "layout.html" %}
+
+{% block title %}Gestión de Roles y Estados{% endblock %}
+
+{% block content %}
+<h2>Gestión de Roles, Estado y Permisos</h2>
+
+<div class="tabla-responsive">
+    <table class="tabla-sitios">
+        <thead>
+            <tr>
+                <th>Email</th>
+                <th>Rol Actual</th>
+                <th>Bloqueado</th>
+                <th>Activo</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for u in usuarios %}
+            <tr>
+                <td data-label="Email">{{ u.email }}</td>
+                <td data-label="Rol Actual">{{ u.rol.nombre }}</td>
+                <td data-label="Bloqueado">{{ "Sí" if u.bloqueado else "No" }}</td>
+                <td data-label="Activo">{{ "Sí" if u.activo else "No" }}</td>
+                <td data-label="Acciones">
+                    <a href="{{ url_for('usuarios.gestion_rol', id=u.id) }}" class="btn btn-primary" style="padding: 6px 12px; font-size: 12px;">Gestionar Rol</a>
+                    <a href="{{ url_for('usuarios.gestion_estado', id=u.id) }}" class="btn btn-warning" style="padding: 6px 12px; font-size: 12px;">Gestionar Estado</a>
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" style="text-align: center; padding: 2rem;">No hay usuarios registrados.</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<a href="{{ url_for('usuarios.index') }}" class="btn btn-secondary" style="margin-top: 1.5rem;">Volver a gestión de usuarios</a>
+{% endblock %}

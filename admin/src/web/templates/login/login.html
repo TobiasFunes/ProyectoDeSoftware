@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8" />
+    <title>Login</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='flash.css') }}" />
+    <link rel="stylesheet" href="{{ url_for('static', filename='login.css') }}" />
+</head>
+<body class="login-body">
+    <div class="login-container">
+      <div class="login-box">
+        <h1>Iniciar sesión</h1>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            <div class="flash-messages">
+              {% for category, message in messages %}
+                <p class="flash {{category}}">{{ message }}</p>
+              {% endfor %}
+            </div>
+          {% endif %}
+        {% endwith %}
+        <form action="{{ url_for('auth.authenticate') }}" method="POST" class="login-form">
+          <div class="form-group">
+            <input name="email" type="email" placeholder="Email" class="form-control" required />
+          </div>
+          <div class="form-group">
+            <input type="password" name="password" placeholder="Contraseña" class="form-control" required />
+          </div>
+          <button type="submit" class="btn btn-primary">Iniciar Sesión</button>
+        </form>
+        
+        <!-- Botón de acceso administrativo -->
+        {% if check('user_index') %}               
+         <div style="margin-top: 20px; text-align: center;">
+           <a href="{{ url_for('flags.index') }}" class="btn btn-secondary" style="font-size: 12px; padding: 8px 12px;">
+             🔧 Ir a flags
+           </a>
+         </div>
+        {% endif %}
+      </div>
+    </div>
+</body>
+</html>

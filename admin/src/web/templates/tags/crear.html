@@ -1,0 +1,55 @@
+{% extends "layout.html" %}
+
+{% block title %}Crear Tag{% endblock %}
+
+{% block content %}
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+        <h2>Crear Nuevo Tag</h2>
+        <a href="{{ url_for('tags.listar') }}" class="btn btn-secondary">
+            ← Volver al listado
+        </a>
+    </div>
+
+    <!-- Mostrar mensajes flash -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="messages">
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ 'danger' if category == 'error' else 'success' }}" role="alert">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <!-- Formulario de creación -->
+    <div class="card" style="max-width: 600px; margin: 0 auto;">
+        <form method="POST">
+            <div class="form-group">
+                <label for="nombre" class="form-label">Nombre del Tag:</label>
+                <input type="text" 
+                       id="nombre" 
+                       name="nombre" 
+                       class="form-control" 
+                       value="{{ nombre if nombre else '' }}"
+                       placeholder="Ingresa el nombre del tag"
+                       required
+                       minlength="3"
+                       maxlength="50"
+                       pattern="[A-Za-záéíóúÁÉÍÓÚñÑ\s]+"
+                       title="El nombre debe tener entre 3 y 50 caracteres, y solo puede contener letras y espacios.">
+                <small class="form-text">Ejemplo: Historia, Cultura, Patrimonio (3-50 caracteres, único). El slug se generará automáticamente.</small>
+            </div>
+
+            <div class="button-container" style="display: flex; gap: 12px; justify-content: flex-end; margin-top: 24px;">
+                <a href="{{ url_for('tags.listar') }}" class="btn btn-secondary">
+                    Cancelar
+                </a>
+                <button type="submit" class="btn btn-primary">
+                    ✅ Crear Tag
+                </button>
+            </div>
+        </form>
+    </div>
+{% endblock %}

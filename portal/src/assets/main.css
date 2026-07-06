@@ -1,0 +1,103 @@
+@import './base.css';
+
+/* Estilos globales */
+
+#app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  margin: 0;
+  padding: 1rem;
+  padding: 0; /* Eliminamos el padding para que header/footer ocupen todo el ancho */
+  font-weight: normal;
+}
+
+a,
+.green {
+  text-decoration: none;
+  color: hsla(160, 100%, 37%, 1);
+  transition: 0.4s;
+  padding: 3px;
+}
+
+@media (hover: hover) {
+  a:hover {
+    background-color: hsla(160, 100%, 37%, 0.2);
+  }
+}
+
+/* Estilos Home */
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: var(--color-background-soft);
+  background: linear-gradient(90deg, #1976d2, #388e3c);
+  color: white;
+  padding: 1rem 2rem;
+  border-bottom: 1px solid var(--color-border);
+  line-height: 1.5;
+  width: 100%;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  top: 0;
+  z-index: 10;
+}
+
+nav {
+  font-size: 1rem;
+}
+
+nav a.router-link-exact-active {
+  color: var(--color-text);
+  color: white;
+}
+
+nav a.router-link-exact-active:hover {
+  background-color: transparent;
+}
+
+nav a {
+  display: inline-block;
+  padding: 0 1rem;
+  border-left: 1px solid var(--color-border);
+  border-left: 1px solid rgba(255, 255, 255, 0.3);
+  color: #e0e0e0;
+}
+
+nav a:first-of-type {
+  border: 0;
+}
+
+.logo{
+  border-radius: 50%;
+  object-fit: cover;
+  vertical-align: middle;
+}
+
+footer {
+  background-color: var(--color-background-soft);
+  background: linear-gradient(90deg, #1976d2, #388e3c);
+  color: white;
+  padding: 1rem 2rem;
+  border-top: 1px solid var(--color-border);
+  line-height: 1.5;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  margin-top: auto; /* Empuja el footer hacia abajo */
+}
+
+.wrapper {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+}
+
+main {
+  flex-grow: 1;
+  width: 100%;
+  padding: 2rem; /* Añadimos padding al contenido principal */
+  background-color: #212121; /* Fondo oscuro para el contenido */
+}

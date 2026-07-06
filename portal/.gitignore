@@ -1,0 +1,54 @@
+# Vue / Node
+node_modules/
+dist/
+build/
+
+# Vite / cache
+.vite/
+.cache/
+
+# Local env files (keep .env.example if present)
+.env.local
+.env.*.local
+!.env.example
+.env
+.env.*
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+logs/
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+ehthumbs.db
+
+# Editor / IDE
+.vscode
+.idea/
+*.sublime-workspace
+*.sublime-project
+
+# Test / coverage
+coverage/
+.nyc_output/
+
+# TypeScript
+*.tsbuildinfo
+
+# Misc
+.history
+*.local
+*.bak
+*.tmp
+
+# Yarn PnP
+.pnp/
+.pnp.js
+.yarn/cache
+.yarn/unplugged
+.yarn/build-state.yml

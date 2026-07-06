@@ -1,0 +1,27 @@
+{% extends "layout.html" %}
+
+{% block title %}Gestionar Rol de Usuario{% endblock %}
+
+{% block content %}
+<h2>Gestionar Rol de {{ usuario.email }}</h2>
+
+<div class="card" style="max-width: 600px; margin: 2rem auto;">
+    <form method="post">
+        <div class="form-group">
+            <label for="rol_id" class="form-label">Nuevo Rol:</label>
+            <select name="rol_id" id="rol_id" class="form-control" required>
+                {% for r in roles %}
+                    <option value="{{ r.id }}" {% if usuario.rol_id == r.id %}selected{% endif %}>
+                        {{ r.nombre }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 2rem;">
+            <a href="{{ url_for('usuarios.gestion') }}" class="btn btn-secondary">Volver</a>
+            <button type="submit" class="btn btn-primary">Guardar Rol</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

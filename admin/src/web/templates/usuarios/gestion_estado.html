@@ -1,0 +1,29 @@
+{% extends "layout.html" %}
+
+{% block title %}Gestionar Estado de Usuario{% endblock %}
+
+{% block content %}
+<h2>Gestionar Estado de {{ usuario.email }}</h2>
+
+<div class="card" style="max-width: 600px; margin: 2rem auto; padding: 2rem;">
+    <p>El usuario actualmente se encuentra 
+        <strong>
+            {% if usuario.activo %}
+                <span style="color: green;">Activo</span>.
+            {% else %}
+                <span style="color: red;">Inactivo</span>.
+            {% endif %}
+        </strong>
+    </p>
+    <p>¿Deseas cambiar su estado?</p>
+
+    <form method="post">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 2rem;">
+            <a href="{{ url_for('usuarios.gestion') }}" class="btn btn-secondary">Volver</a>
+            <button type="submit" class="btn {% if usuario.activo %}btn-danger{% else %}btn-success{% endif %}">
+                {% if usuario.activo %}Desactivar Usuario{% else %}Activar Usuario{% endif %}
+            </button>
+        </div>
+    </form>
+</div>
+{% endblock %}

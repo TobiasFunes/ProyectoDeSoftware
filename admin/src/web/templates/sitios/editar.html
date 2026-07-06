@@ -1,0 +1,497 @@
+{% extends "layout.html" %}
+
+{% block title %}Editar Sitio Histórico{% endblock %}
+
+{% block head %}
+{{ super() }}
+<link rel="stylesheet" href="{{ url_for('static', filename='sitios.css') }}">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+
+{% endblock %}
+
+{% block content %}
+<div class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+    <div class="messages">
+        {% for category, message in messages %}
+        <div class="alert alert-{{ 'danger' if category == 'error' else 'success' }}" role="alert">
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+    {% endwith %}
+    <div class="box">
+        <h1>Editar Sitio Histórico</h1>
+
+        <form method="POST" action="{{ url_for('sitios.editar', sitio_id=sitio.id) }}" enctype="multipart/form-data"
+            novalidate>
+            <div class="form-group">
+                <label for="nombre_sitio">Nombre del Sitio</label>
+                <input type="text" id="nombre_sitio" name="nombre_sitio" value="{{ sitio.nombre_sitio }}" required
+                    minlength="5" maxlength="100">
+            </div>
+
+            <div class="form-group">
+                <label for="descripcion_breve">Descripción Breve</label>
+                <input type="text" id="descripcion_breve" name="descripcion_breve"
+                    value="{{ sitio.descripcion_breve or '' }}" required minlength="10" maxlength="255">
+            </div>
+
+            <div class="form-group">
+                <label for="descripcion_completa">Descripción Completa</label>
+                <textarea id="descripcion_completa" name="descripcion_completa" required
+                    minlength="50">{{ sitio.descripcion_completa or '' }}</textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="ciudad">Ciudad</label>
+                <input type="text" id="ciudad" name="ciudad" value="{{ sitio.ciudad or '' }}" required minlength="3"
+                    maxlength="80">
+            </div>
+
+            <div class="form-group">
+                <label for="provincia">Provincia</label>
+                <input type="text" id="provincia" name="provincia" value="{{ sitio.provincia or '' }}" required
+                    minlength="3" maxlength="80">
+            </div>
+
+
+            <div class="form-group">
+                <label>Ubicación (haga clic en el mapa para seleccionar)</label>
+                <div id="map"></div>
+                <div>
+                    <div>
+                        <label for="lat">Latitud</label>
+                        <input type="text" name="lat" id="lat" value="{{ sitio.latitud or '' }}" readonly required>
+                    </div>
+                    <div>
+                        <label for="lng">Longitud</label>
+                        <input type="text" name="lng" id="lng" value="{{ sitio.longitud or '' }}" readonly required>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <div class="field is-grouped">
+                    <div class="control is-expanded">
+                        <label class="label" for="estado_conservacion">Estado de Conservación</label>
+                        <div class="select is-fullwidth">
+                            <select name="estado_conservacion" id="estado_conservacion" required>
+                                <option value="" disabled selected>Seleccione una opción</option>
+                                {% for e in estados %}
+                                <option value="{{ e.name }}" {% if sitio.estado_conservacion==e %}selected{% endif %}>{{
+                                    e.value }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <div class="field is-grouped">
+                    <div class="control is-expanded">
+                        <label class="label" for="categoria">Categoría</label>
+                        <input type="hidden" name="categoria_actual" value="{{ sitio.categoria }}">
+                        <div class="select is-fullwidth">
+                            <select name="categoria" id="categoria" required>
+                                <option value="" disabled selected>Seleccione una opción</option>
+                                {% for c in categorias %}
+                                <option value="{{ c.name }}" {% if sitio.categoria==c %}selected{% endif %}>{{ c.value
+                                    }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <div class="field">
+                    <label class="label" for="anio_inauguracion">Año de Inauguración</label>
+                    <div class="control">
+                        <input class="input" type="number" name="anio_inauguracion" id="anio_inauguracion"
+                            placeholder="Ej: 1931" min="1" max="2025" step="1" value="{{ sitio.anio_inauguracion }}"
+                            required>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <div class="field">
+                    <div class="control">
+                        <label class="checkbox">
+                            <input type="checkbox" name="visible" {% if sitio.visible %}checked{% endif %}>
+                            Marcar como visible públicamente
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="label" for="tags_ids">Tags asociados</label>
+                <div class="control">
+                    {% set checked_ids = selected_tag_ids if selected_tag_ids is defined else
+                    sitio.tags|map(attribute='id')|list %}
+                    <div class="tags-checkboxes">
+                        {% for tag in tags %}
+                        <label class="tag-checkbox">
+                            <input type="checkbox" name="tags_ids" value="{{ tag.id }}" {% if tag.id in checked_ids
+                                %}checked{% endif %}>
+                            <span class="tag-label">{{ tag.nombre }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                    <p class="help">Selecciona los tags que desees asociar.</p>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label class="label" id="agregar-imagenes-label">Imágenes ({{ sitio.imagenes|length }}/10)</label>
+                <p class="help" id="agregar-imagenes-help">
+                    Arrastra las imágenes para reordenarlas. Máximo 10 imágenes de hasta 5 MB cada una.
+                </p>
+
+                {% if sitio.imagenes %}
+                <div class="image-preview" id="saved-images-gallery" data-sitio-id="{{ sitio.id }}">
+                    {% for imagen in sitio.imagenes %}
+                    <div class="image-item-preview" id="saved-image-{{ imagen.id }}" data-id="{{ imagen.id }}"
+                        data-imagen-id="{{ imagen.id }}" {% if imagen.es_portada %}data-portada="true" {% endif %}>
+                        <img src="{{ imagen.url }}" alt="{{ imagen.nombre_archivo }}">
+                        {% if imagen.es_portada %}
+                        <span class="portada-badge">Portada</span>
+                        {% endif %}
+                        <p>{{ imagen.nombre_archivo[:15] }}</p>
+                        <div class="image-buttons">
+                            <button type="button" class="portada-image-btn" data-sitio-id="{{ sitio.id }}"
+                                data-imagen-id="{{ imagen.id }}"
+                                title="{% if imagen.es_portada %}Desmarcar como portada{% else %}Marcar como portada{% endif %}">
+                                {% if imagen.es_portada %}★{% else %}☆{% endif %}
+                            </button>
+                            <button type="button" class="delete-image-btn" data-sitio-id="{{ sitio.id }}"
+                                data-imagen-id="{{ imagen.id }}" data-imagen-name="{{ imagen.nombre_archivo }}">
+                                x
+                            </button>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                <div class="control">
+                    <div id="file-holder" class="file has-name is-boxed">
+                        <label class="file-label">
+                            <input class="file-input" id="file-input" type="file" name="imagenes" accept="image/*"
+                                multiple>
+                            <span class="file-cta">
+                                <span class="file-icon">
+                                    <i class="fas fa-upload"></i>
+                                </span>
+                                <span class="file-label">
+                                    Elegir archivos…
+                                </span>
+                            </span>
+                            <span class="file-name" id="file-names">
+                                No seleccionado
+                            </span>
+                        </label>
+                    </div>
+                    <div id="upload-error" class="notification is-danger is-hidden" role="alert"></div>
+                </div>
+                <div id="image-preview" class="image-preview"></div>
+            </div>
+
+            <div class="form-group">
+                <div class="field is-grouped is-justify-content-center">
+                    <div class="control">
+                        <button type="submit" class="button is-primary">Editar Sitio</button>
+                    </div>
+                    <div class="control">
+                        <a href="{{ url_for('sitios.listar') }}" class="button is-light">Cancelar</a>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    // Mapa
+    var map = L.map('map').setView([-34.9333, -57.95], 12);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 18,
+        attribution: '© OpenStreetMap contributors'
+    }).addTo(map);
+
+    var marker;
+    var lat = document.getElementById('lat');
+    var lng = document.getElementById('lng');
+
+    // Cargar ubicación existente
+    var existingLat = parseFloat(lat.value);
+    var existingLng = parseFloat(lng.value);
+    if (!isNaN(existingLat) && !isNaN(existingLng)) {
+        marker = L.marker([existingLat, existingLng]).addTo(map);
+        map.setView([existingLat, existingLng], 12);
+    }
+
+    map.on('click', function (e) {
+        lat.value = e.latlng.lat.toFixed(6);
+        lng.value = e.latlng.lng.toFixed(6);
+        if (marker) marker.setLatLng(e.latlng);
+        else marker = L.marker(e.latlng).addTo(map);
+    });
+
+    // Imágenes y Ordenamiento
+    document.addEventListener('DOMContentLoaded', function () {
+
+        const gallery = document.getElementById('saved-images-gallery');
+        if (gallery) {
+            new Sortable(gallery, {
+                animation: 150,
+                ghostClass: 'sortable-ghost',
+
+                dataIdAttr: 'data-id',
+
+
+                onEnd: function (evt) {
+                    const order = this.toArray();
+                    const ids = order.map(id => parseInt(id, 10)).filter(n => !Number.isNaN(n));
+                    const sitioId = gallery.dataset.sitioId;
+
+                    console.log("Nuevo orden detectado:", order);
+
+                    fetch(`/sitios/${sitioId}/imagenes/reordenar`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        credentials: 'same-origin',
+                        body: JSON.stringify({ orden_ids: ids })
+                    })
+                        .then(response => response.json())
+                        .then(data => {
+                            if (data.status === 'ok') {
+                                console.log('Orden guardado correctamente', data.imagenes || null);
+                                if (data.imagenes && Array.isArray(data.imagenes)) {
+                                    data.imagenes.forEach(item => {
+                                        const el = document.getElementById(`saved-image-${item.id}`);
+                                        if (el) el.dataset.order = item.orden;
+                                    });
+                                }
+                            } else {
+                                console.error('Error backend:', data.message);
+                                alert('Error al guardar el orden de imágenes.');
+                            }
+                        })
+                        .catch((error) => {
+                            console.error('Error de red:', error);
+                        });
+                }
+            });
+        }
+
+        const imageInput = document.querySelector('input[name="imagenes"]');
+        const preview = document.getElementById('image-preview');
+        const fileNames = document.getElementById('file-names');
+        const uploadError = document.getElementById('upload-error');
+
+        const MAX_IMAGES = 10;
+        const MAX_SIZE = 5 * 1024 * 1024;
+        const ALLOWED_EXT = ['jpg', 'png', 'webp'];
+
+        let selectedFiles = [];
+
+        // Marcar/desmarcar como portada
+        document.querySelectorAll('.portada-image-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                const sitioId = btn.dataset.sitioId;
+                const imagenId = btn.dataset.imagenId;
+
+                fetch(`/sitios/${sitioId}/imagen/portada/${imagenId}`, { method: 'POST' })
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.status === 'ok') {
+                            // Actualizar visualmente todos los botones y badges
+                            document.querySelectorAll('.portada-image-btn').forEach(b => {
+                                const itemDiv = b.closest('.image-item-preview');
+                                const badge = itemDiv.querySelector('.portada-badge');
+
+                                if (b.dataset.imagenId == imagenId) {
+
+                                    if (data.es_portada) {
+                                        b.textContent = '★';
+                                        b.title = 'Desmarcar como portada';
+                                        itemDiv.dataset.portada = 'true';
+                                        if (!badge) {
+                                            const newBadge = document.createElement('span');
+                                            newBadge.className = 'portada-badge';
+                                            newBadge.textContent = 'Portada';
+                                            itemDiv.appendChild(newBadge);
+                                        }
+                                    } else {
+                                        b.textContent = '☆';
+                                        b.title = 'Marcar como portada';
+                                        itemDiv.removeAttribute('data-portada');
+                                        if (badge) badge.remove();
+                                    }
+                                } else {
+
+                                    if (data.es_portada) {
+                                        b.textContent = '☆';
+                                        b.title = 'Marcar como portada';
+                                        itemDiv.removeAttribute('data-portada');
+                                        const otherBadge = itemDiv.querySelector('.portada-badge');
+                                        if (otherBadge) otherBadge.remove();
+                                    }
+                                }
+                            });
+                        }
+                    })
+                    .catch(err => console.error('Error:', err));
+            });
+        });
+
+        // Eliminar imágenes guardadas
+        document.querySelectorAll('.delete-image-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.preventDefault();
+                const sitioId = btn.dataset.sitioId;
+                const imagenId = btn.dataset.imagenId;
+                const itemDiv = btn.closest('.image-item-preview');
+
+                // Verificar si es portada
+                if (itemDiv.dataset.portada === 'true') {
+                    uploadError.innerHTML = 'No se puede eliminar la imagen portada del sitio';
+                    uploadError.classList.remove('is-hidden');
+                    return;
+                }
+
+                fetch(`/sitios/${sitioId}/imagen/eliminar/${imagenId}`, { method: 'POST' })
+                    .then(r => r.json())
+                    .then(data => {
+                        if (data.status === 'ok') {
+                            const el = document.getElementById(`saved-image-${imagenId}`);
+                            el.style.opacity = '0';
+                            el.style.transform = 'scale(0.8)';
+                            el.style.transition = 'all 0.3s ease';
+                            setTimeout(() => {
+                                el.remove();
+                                updateImageCount();
+                            }, 300);
+                        } else if (data.status === 'error') {
+                            uploadError.innerHTML = data.message || 'Error al eliminar la imagen';
+                            uploadError.classList.remove('is-hidden');
+                        }
+                    })
+                    .catch(err => console.error('Error:', err));
+            });
+        });
+
+        // Nueva selección de imágenes
+        imageInput.addEventListener('change', (e) => {
+            const serverCount = document.querySelectorAll('#saved-images-gallery .image-item-preview').length;
+            const maxAllowed = MAX_IMAGES - serverCount;
+
+            uploadError.classList.add('is-hidden');
+            uploadError.innerHTML = '';
+
+            const newFiles = Array.from(e.target.files);
+            const errors = [];
+
+            for (const file of newFiles) {
+                const ext = file.name.split('.').pop().toLowerCase();
+
+                if (!ALLOWED_EXT.includes(ext)) {
+                    errors.push(`${file.name}: extensión no permitida (.${ext}). Solo: JPG, PNG, WEBP`);
+                    continue;
+                }
+
+                if (file.size > MAX_SIZE) {
+                    errors.push(`${file.name}: excede 5MB`);
+                    continue;
+                }
+
+                selectedFiles.push(file);
+            }
+
+            if (selectedFiles.length > maxAllowed) {
+                errors.push(`Solo puedes subir ${maxAllowed} imágenes nuevas (Límite total: ${MAX_IMAGES})`);
+                selectedFiles = selectedFiles.slice(0, maxAllowed);
+            }
+
+            if (errors.length > 0) {
+                uploadError.innerHTML = `<strong>Errores:</strong><ul>${errors.map(e => `<li>${e}</li>`).join('')}</ul>`;
+                uploadError.classList.remove('is-hidden');
+            }
+
+            const dt = new DataTransfer();
+            selectedFiles.forEach(f => dt.items.add(f));
+            imageInput.files = dt.files;
+
+            updatePreview();
+        });
+
+        function updatePreview() {
+            preview.innerHTML = '';
+            fileNames.textContent = selectedFiles.length ? `${selectedFiles.length} imagen(es)` : 'No seleccionado';
+
+            selectedFiles.forEach((file, i) => {
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const div = document.createElement('div');
+                    div.className = 'image-item-preview';
+                    div.innerHTML = `
+                    <img src="${ev.target.result}" alt="${file.name}">
+                    <p>${file.name.slice(0, 15)}</p>
+                    <button type="button">×</button>
+                `;
+
+                    div.querySelector('button').addEventListener('click', (e) => {
+                        e.preventDefault();
+                        selectedFiles = selectedFiles.filter((_, idx) => idx !== i);
+                        const dt = new DataTransfer();
+                        selectedFiles.forEach(f => dt.items.add(f));
+                        imageInput.files = dt.files;
+                        updatePreview();
+                    });
+
+                    preview.appendChild(div);
+                };
+                reader.readAsDataURL(file);
+            });
+
+            updateImageCount();
+        }
+
+        function updateImageCount() {
+            const savedCount = document.querySelectorAll('.image-item-preview').length;
+            const remaining = MAX_IMAGES - savedCount;
+
+            document.getElementById('agregar-imagenes-label').textContent = `Imágenes (${savedCount}/10)`;
+
+            if (remaining > 0) {
+                imageInput.disabled = false;
+                document.getElementById('file-holder').style.opacity = '1';
+                document.getElementById('file-holder').style.pointerEvents = 'auto';
+                document.getElementById('agregar-imagenes-help').textContent = `Puedes agregar ${remaining} más`;
+            } else {
+                imageInput.disabled = true;
+                document.getElementById('file-holder').style.opacity = '0.6';
+                document.getElementById('file-holder').style.pointerEvents = 'none';
+                document.getElementById('agregar-imagenes-help').innerHTML = `<strong style="color: #ff3860;">Máximo 10 alcanzado</strong>`;
+            }
+        }
+
+        updateImageCount();
+    });
+</script>
+{% endblock %}
